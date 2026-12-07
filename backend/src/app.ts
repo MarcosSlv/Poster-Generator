@@ -43,7 +43,6 @@ app.use(cors({
 }));
 
 app.use("/pdfs", express.static(path.resolve(__dirname, "../pdfs")));
-app.use("/public", express.static(path.resolve(__dirname, "../utils")));
 
 app.use(express.json({ limit: "1mb" }));
 
@@ -74,6 +73,22 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
     return res.status(403).json({
       status: "Fail",
       message: "Origem não autorizada."
+    });
+  }
+
+  const bodyErrorType = (err as Error & { type?: string }).type;
+
+  if (bodyErrorType === "entity.parse.failed") {
+    return res.status(400).json({
+      status: "Fail",
+      message: "Corpo da requisição inválido."
+    });
+  }
+
+  if (bodyErrorType === "entity.too.large") {
+    return res.status(413).json({
+      status: "Fail",
+      message: "Os dados enviados passaram do tamanho permitido. Envie em partes."
     });
   }
 

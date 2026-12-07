@@ -123,8 +123,8 @@ function SheetAssistant() {
         >
           {avisos.length > 0 && (
             <ul className="space-y-1 rounded-lg border border-border bg-muted p-3 text-sm text-chart-5">
-              {avisos.map((aviso) => (
-                <li key={aviso}>{aviso}</li>
+              {avisos.map((aviso, index) => (
+                <li key={`${index}-${aviso}`}>{aviso}</li>
               ))}
             </ul>
           )}

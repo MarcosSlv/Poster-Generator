@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { posterService } from "../../../services/posterService";
+import { formatCurrency } from "../../../services/sheetParser";
 import usePosterGeneration from "../../../hooks/usePosterGeneration";
 
 import Input from "../../ui/Input";
@@ -22,7 +23,7 @@ function StandardSingleForm() {
   }, [formValues.produto, formValues.preco, formValues.medida, formValues.limite, posterSize, clearResult]);
 
   const onSubmit = (data) => {
-    const payload = { tamanho: posterSize, sheet: [data] };
+    const payload = { tamanho: posterSize, sheet: [{ ...data, preco: formatCurrency(data.preco) }] };
 
     return generate(() => posterSize === "cartaz-grande"
       ? posterService.generateBigPoster(payload)
