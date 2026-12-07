@@ -28,12 +28,16 @@ export const MESSAGES = {
   unreadable: "Erro ao ler o arquivo. Certifique-se de que está tudo correto na planilha."
 };
 
+// "1.299,99" → "1299.99": com vírgula decimal, o ponto é separador de milhar.
+const normalizeDecimal = (text) =>
+  text.includes(',') ? text.replace(/\./g, '').replace(',', '.') : text;
+
 export const formatCurrency = (value) => {
   if (value === null || value === undefined || value === '') {
     return '';
   }
 
-  const numValue = typeof value === 'number' ? value : parseFloat(String(value).replace(',', '.'));
+  const numValue = typeof value === 'number' ? value : parseFloat(normalizeDecimal(String(value).trim()));
 
   if (isNaN(numValue)) {
     return String(value);
