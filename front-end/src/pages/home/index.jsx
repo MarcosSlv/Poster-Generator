@@ -9,31 +9,34 @@ import StandardSingleForm from "../../components/poster/standard/StandardSingleF
 import StandardSheetUpload from "../../components/poster/standard/StandardSheetUpload";
 import ComboSheetUpload from "../../components/poster/combo/ComboSheetUpload";
 import SheetAssistant from "../../components/poster/SheetAssistant";
+import TemplatePosters from "../../components/poster/template/TemplatePosters";
 
 const TRIGGER_CLASS = "px-6 py-3 font-medium transition hover:text-secondary data-[state=active]:-mb-[2px] data-[state=active]:border-b-2 data-[state=active]:border-secondary data-[state=active]:text-secondary";
 
+const MODEL_TRIGGER_CLASS = TRIGGER_CLASS.replace("px-6", "px-4");
+
 const TRANSITION = { duration: 0.3, ease: "easeOut" };
+
+const MODEL_TYPES = ["Padrão", "Combo", "Personalizado"];
+
+const FORMS = {
+  Individuais: {
+    Padrão: <StandardSingleForm />,
+    Combo: <ComboSingleForm />,
+    Personalizado: <TemplatePosters mode="single" />
+  },
+  Planilhas: {
+    Padrão: <StandardSheetUpload />,
+    Combo: <ComboSheetUpload />,
+    Personalizado: <TemplatePosters mode="sheet" />
+  }
+};
 
 function Home() {
   const [processType, setProcessType] = useState("Individuais");
   const [modelType, setModelType] = useState("Padrão");
 
   const isAssistant = processType === "Assistente";
-
-  const renderForm = () => {
-    const formConfig = {
-      Individuais: {
-        Padrão: <StandardSingleForm />,
-        Combo: <ComboSingleForm />,
-      },
-      Planilhas: {
-        Padrão: <StandardSheetUpload />,
-        Combo: <ComboSheetUpload />,
-      },
-    };
-
-    return formConfig[processType][modelType];
-  };
 
   return (
     <>
@@ -71,42 +74,29 @@ function Home() {
               </AnimatePresence>
             ) : (
               <Tabs.Root value={modelType} onValueChange={setModelType} className="w-full">
-                <Tabs.List className="mb-6 flex justify-center gap-2 border-b-2 border-border text-muted-foreground">
-                  <Tabs.Trigger value="Padrão" className={TRIGGER_CLASS}>
-                    Padrão
-                  </Tabs.Trigger>
-                  <Tabs.Trigger value="Combo" className={TRIGGER_CLASS}>
-                    Combo
-                  </Tabs.Trigger>
+                <Tabs.List className="mb-6 flex flex-wrap justify-center gap-2 border-b-2 border-border text-muted-foreground">
+                  {MODEL_TYPES.map((model) => (
+                    <Tabs.Trigger key={model} value={model} className={MODEL_TRIGGER_CLASS}>
+                      {model}
+                    </Tabs.Trigger>
+                  ))}
                 </Tabs.List>
 
-                <Tabs.Content value="Padrão">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={`${processType}-Padrão`}
-                      initial={{ opacity: 0, x: 20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -20 }}
-                      transition={TRANSITION}
-                    >
-                      {renderForm()}
-                    </motion.div>
-                  </AnimatePresence>
-                </Tabs.Content>
-
-                <Tabs.Content value="Combo">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={`${processType}-Combo`}
-                      initial={{ opacity: 0, x: 20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -20 }}
-                      transition={TRANSITION}
-                    >
-                      {renderForm()}
-                    </motion.div>
-                  </AnimatePresence>
-                </Tabs.Content>
+                {MODEL_TYPES.map((model) => (
+                  <Tabs.Content key={model} value={model}>
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={`${processType}-${model}`}
+                        initial={{ opacity: 0, x: 20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -20 }}
+                        transition={TRANSITION}
+                      >
+                        {FORMS[processType][model]}
+                      </motion.div>
+                    </AnimatePresence>
+                  </Tabs.Content>
+                ))}
               </Tabs.Root>
             )}
           </div>

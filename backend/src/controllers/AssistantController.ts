@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 
-import { formatSheetService } from "../services/FormatSheetService";
+import { AssistantMode, formatSheetService, formatTemplateSheetService } from "../services/FormatSheetService";
+import { getTemplate } from "../templates";
 import {
   GeminiNotConfiguredError,
   GeminiRateLimitError,
@@ -11,6 +12,23 @@ import {
 export const MAX_INPUT_LENGTH = 5000;
 
 const NOT_CONFIGURED_MESSAGE = "O assistente não está configurado neste servidor.";
+
+const BUILT_IN_MODES = ["auto", "promocional", "combo"];
+const MAX_FIXO_LENGTH = 100;
+
+// Valores do lote (chamada, rodapé) digitados na tela do assistente.
+// Só textos: o que não for texto fica de fora e o modelo usa o padrão.
+const readFixos = (value: unknown): Record<string, string> => {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return {};
+  }
+
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>)
+      .filter((entry): entry is [string, string] => typeof entry[1] === "string")
+      .map(([name, text]) => [name, text.slice(0, MAX_FIXO_LENGTH)])
+  );
+};
 
 export const formatSheet = async (req: Request, res: Response) => {
   const texto = typeof req.body.texto === "string" ? req.body.texto.trim() : "";
@@ -29,6 +47,16 @@ export const formatSheet = async (req: Request, res: Response) => {
     });
   }
 
+  const modelo = typeof req.body.modelo === "string" && req.body.modelo !== "" ? req.body.modelo : "auto";
+  const template = BUILT_IN_MODES.includes(modelo) ? undefined : getTemplate(modelo);
+
+  if (!BUILT_IN_MODES.includes(modelo) && !template?.assistant) {
+    return res.status(400).json({
+      status: "Fail",
+      message: "Modelo de cartaz não encontrado para o assistente."
+    });
+  }
+
   if (!isGeminiConfigured()) {
     return res.status(503).json({
       status: "Fail",
@@ -37,7 +65,9 @@ export const formatSheet = async (req: Request, res: Response) => {
   }
 
   try {
-    const { blocos, avisos } = await formatSheetService(texto);
+    const { blocos, avisos } = template
+      ? await formatTemplateSheetService(texto, template, readFixos(req.body.fixos))
+      : await formatSheetService(texto, modelo as AssistantMode);
 
     return res.status(200).json({
       status: "Success",

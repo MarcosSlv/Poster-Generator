@@ -6,6 +6,32 @@ export const asText = (value: unknown): string =>
 
 export const asPrice = (value: unknown): string => asText(value).replace(".", ",");
 
+// Só pontos de milhar, sem centavos: "1.299", "12.500".
+const THOUSANDS_ONLY = /^\d{1,3}(\.\d{3})+$/;
+
+// Aceita "13,99", "13.99", "1.299", "R$ 1.299,99" e números; devolve o número ou null.
+export const parsePrice = (value: unknown): number | null => {
+  const text = asText(value).trim().replace(/[^\d.,]/g, "");
+
+  if (text === "") {
+    return null;
+  }
+
+  const normalized = text.includes(",") || THOUSANDS_ONLY.test(text)
+    ? text.replace(/\./g, "").replace(",", ".")
+    : text;
+  const parsed = Number(normalized);
+
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+// Preço no formato impresso no cartaz: "13,99". Vazio quando não dá para ler.
+export const normalizePrice = (value: unknown): string => {
+  const parsed = parsePrice(value);
+
+  return parsed === null ? "" : parsed.toFixed(2).replace(".", ",");
+};
+
 export const formatText = (produto: unknown): string =>
   asText(produto)
     .split(" ")
