@@ -1,0 +1,23 @@
+import PropTypes from "prop-types";
+
+export const fieldShape = PropTypes.shape({
+  name: PropTypes.string.isRequired,
+  label: PropTypes.string.isRequired,
+  column: PropTypes.string.isRequired,
+  type: PropTypes.oneOf(["text", "price", "measure"]).isRequired,
+  required: PropTypes.bool,
+  shared: PropTypes.bool,
+  default: PropTypes.string,
+  placeholder: PropTypes.string,
+  multiline: PropTypes.bool,
+  layout: PropTypes.oneOf(["full", "half"])
+});
+
+export const templateShape = PropTypes.shape({
+  id: PropTypes.string.isRequired,
+  label: PropTypes.string.isRequired,
+  description: PropTypes.string,
+  assistant: PropTypes.bool,
+  fields: PropTypes.arrayOf(fieldShape).isRequired,
+  example: PropTypes.arrayOf(PropTypes.object)
+});

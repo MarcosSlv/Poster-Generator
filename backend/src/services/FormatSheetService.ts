@@ -1,13 +1,23 @@
 import { generateJson } from "./geminiClient";
-import { RESPONSE_SCHEMA, SYSTEM_INSTRUCTION } from "./assistantPrompt";
+import {
+  RESPONSE_SCHEMA,
+  SYSTEM_INSTRUCTION,
+  forcedKindInstruction,
+  templateInstruction,
+  templateResponseSchema
+} from "./assistantPrompt";
 import { MAX_ROWS, REQUIRED_FIELDS, isFilled, validateSheet } from "./sheetValidation";
+import { normalizePrice } from "./posterText";
+import { normalizeTemplateRow } from "./templateValidation";
+import { PosterTemplate } from "../templates/types";
 
 const COMBO_TOTAL = 10;
 const COMBO_TOLERANCE = 0.1;
 
 export type AssistantKind = "promocional" | "combo";
 export type AssistantRow = Record<string, string>;
-export type AssistantBlock = { tipo: AssistantKind; linhas: AssistantRow[] };
+// tipo é "promocional", "combo" ou o id de um modelo personalizado.
+export type AssistantBlock = { tipo: string; linhas: AssistantRow[] };
 export type FormatSheetResult = { blocos: AssistantBlock[]; avisos: string[] };
 
 type RawRow = {
@@ -28,23 +38,6 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 const clean = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-
-const normalizePrice = (value: unknown) => {
-  const text = clean(value).replace(/[^\d.,]/g, "");
-
-  if (text === "") {
-    return "";
-  }
-
-  const normalized = text.includes(",") ? text.replace(/\./g, "").replace(",", ".") : text;
-  const parsed = Number(normalized);
-
-  if (!Number.isFinite(parsed)) {
-    return "";
-  }
-
-  return parsed.toFixed(2).replace(".", ",");
-};
 
 const normalizeQuantity = (value: unknown) => clean(value).replace(/\D/g, "");
 
@@ -90,9 +83,12 @@ const comboIsOff = (linha: AssistantRow) => {
   return Math.abs(valor * quantidade - COMBO_TOTAL) > COMBO_TOLERANCE;
 };
 
-export const formatSheetService = async (texto: string): Promise<FormatSheetResult> => {
+// "auto" deixa a IA separar promoção e combo; "promocional" ou "combo" forçam o tipo.
+export type AssistantMode = "auto" | AssistantKind;
+
+export const formatSheetService = async (texto: string, modo: AssistantMode = "auto"): Promise<FormatSheetResult> => {
   const payload = await generateJson<{ linhas?: RawRow[] }>({
-    systemInstruction: SYSTEM_INSTRUCTION,
+    systemInstruction: modo === "auto" ? SYSTEM_INSTRUCTION : forcedKindInstruction(modo),
     userText: texto,
     responseSchema: RESPONSE_SCHEMA
   });
@@ -111,7 +107,7 @@ export const formatSheetService = async (texto: string): Promise<FormatSheetResu
   const grupos: Record<AssistantKind, AssistantRow[]> = { promocional: [], combo: [] };
 
   recebidas.slice(0, MAX_ROWS).forEach((raw, index) => {
-    const { tipo, linha } = toRow(raw);
+    const { tipo, linha } = toRow(modo === "auto" ? raw : { ...raw, tipo: modo });
     const faltando = missingFields(tipo, linha);
     const descricao = describeRow(linha, index + 1);
 
@@ -147,4 +143,61 @@ export const formatSheetService = async (texto: string): Promise<FormatSheetResu
   });
 
   return { blocos, avisos };
+};
+
+// Formata a lista para um modelo personalizado. Os campos do lote (chamada,
+// rodapé) vêm de `fixos`; os que não vierem usam o padrão do modelo.
+export const formatTemplateSheetService = async (
+  texto: string,
+  template: PosterTemplate,
+  fixos: Record<string, string>
+): Promise<FormatSheetResult> => {
+  const payload = await generateJson<{ linhas?: Record<string, unknown>[] }>({
+    systemInstruction: templateInstruction(template),
+    userText: texto,
+    responseSchema: templateResponseSchema(template)
+  });
+
+  const recebidas = Array.isArray(payload.linhas) ? payload.linhas : [];
+  const avisos: string[] = [];
+
+  if (recebidas.length === 0) {
+    return { blocos: [], avisos: ["Nenhuma oferta foi identificada no texto enviado."] };
+  }
+
+  if (recebidas.length > MAX_ROWS) {
+    avisos.push(`Foram identificadas ${recebidas.length} ofertas: as primeiras ${MAX_ROWS} foram mantidas.`);
+  }
+
+  const sharedFields = template.fields.filter((field) => field.shared);
+  const linhas: AssistantRow[] = [];
+
+  recebidas.slice(0, MAX_ROWS).forEach((raw, index) => {
+    const entrada: Record<string, unknown> = { ...raw };
+
+    sharedFields.forEach((field) => {
+      entrada[field.name] = fixos[field.name];
+    });
+
+    const { row, problems, missing } = normalizeTemplateRow(template, entrada);
+    const descricao = describeRow({ produto: row.produto ?? "" }, index + 1);
+
+    if (problems.length > 0) {
+      const outros = problems.filter((problem) => !missing.includes(problem));
+      const partes = [
+        ...(missing.length > 0 ? [`não identifiquei ${missing.join(", ")}`] : []),
+        ...outros
+      ];
+
+      avisos.push(`${descricao}: ${partes.join("; ")}. Linha descartada.`);
+      return;
+    }
+
+    linhas.push(Object.fromEntries(template.fields.map((field) => [field.name, row[field.name] ?? ""])));
+  });
+
+  return {
+    blocos: linhas.length > 0 ? [{ tipo: template.id, linhas }] : [],
+    avisos
+  };
 };

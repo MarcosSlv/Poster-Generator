@@ -19,7 +19,7 @@ const POSTER_KINDS: Record<"big" | "small" | "combo", PosterKind> = {
   combo: { tamanho: "cartaz-combo", requiredFields: REQUIRED_FIELDS.combo, label: "combo" }
 };
 
-const buildPdfPath = () => {
+export const buildPdfPath = () => {
   const pdfDirectory = path.resolve(__dirname, '../../pdfs');
   createDirectory(pdfDirectory);
 

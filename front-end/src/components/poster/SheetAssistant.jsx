@@ -4,8 +4,9 @@ import { MdCheck, MdContentCopy, MdDownload } from "react-icons/md";
 
 import { assistantService } from "../../services/assistantService";
 import { getRequestErrorMessage } from "../../services/requestError";
-import { SHEET_LAYOUTS, rowsToTsv } from "../../services/sheetParser";
+import { SHEET_LAYOUTS, rowsToTsv, templateSheetLayout } from "../../services/sheetParser";
 import { downloadSheet } from "../../services/sheetWriter";
+import useTemplates from "../../hooks/useTemplates";
 
 import Button from "../ui/Button";
 import ErrorText from "../ui/ErrorText";
@@ -14,6 +15,37 @@ import Spinner from "../ui/Spinner";
 const FALLBACK_ERROR = "Não foi possível formatar a lista. Tente novamente.";
 const NOT_DEPLOYED_ERROR = "O assistente ainda não existe no servidor que este site está usando.";
 const COPY_FEEDBACK_MS = 2000;
+
+const SELECT_CLASS = "w-full rounded-lg border border-border bg-input px-4 py-2 text-foreground outline-none transition hover:border-secondary focus:border-ring focus:ring-1 focus:ring-ring";
+
+const DEFAULT_PLACEHOLDER = "COXINHA DA ASA AURORA PREMIUM APIMENTADA 800G R$ 13,99\nCUPIM BOVINO POR KG R$ 34,99\nPÃO DE FORMA GUARANY TRAD. 450G 2 R$ 5,00";
+
+const BUILT_IN_MODES = [
+  { value: "auto", label: "Automático (padrão e combo)", hint: "O assistente identifica sozinho o que é promoção normal e o que é 10zão." },
+  { value: "promocional", label: "Padrão", hint: "Todas as ofertas viram cartaz padrão." },
+  { value: "combo", label: "Combo 10zão", hint: "Todas as ofertas viram cartaz combo 10zão." }
+];
+
+// Exemplo de entrada a partir das linhas de exemplo do modelo: produto e preços.
+const templatePlaceholder = (template) =>
+  (template.example ?? [])
+    .map((row) => [
+      row.produto,
+      ...template.fields.filter((field) => field.type === "price" && row[field.name]).map((field) => `R$ ${row[field.name]}`)
+    ].join(" "))
+    .join("\n");
+
+const sharedDefaults = (template) =>
+  Object.fromEntries((template?.fields ?? [])
+    .filter((field) => field.shared)
+    .map((field) => [field.name, field.default ?? ""]));
+
+const templateBlockInfo = (template) => ({
+  titulo: template.label,
+  destino: `modelo ${template.label} (aba Personalizado)`,
+  fileName: `cartazes-${template.id}.xlsx`,
+  layout: templateSheetLayout(template)
+});
 
 const BLOCK_INFO = {
   promocional: {
@@ -36,7 +68,34 @@ function SheetAssistant() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [copiado, setCopiado] = useState("");
+  const [modelo, setModelo] = useState("auto");
+  const [fixos, setFixos] = useState({});
   const copyTimer = useRef(null);
+
+  const { templates, error: templatesError, retry: retryTemplates } = useTemplates();
+  const assistantTemplates = templates.filter((template) => template.assistant);
+  const template = assistantTemplates.find((item) => item.id === modelo);
+  const sharedFields = template ? template.fields.filter((field) => field.shared) : [];
+  const builtInMode = BUILT_IN_MODES.find((mode) => mode.value === modelo);
+
+  const handleModeloChange = (event) => {
+    const value = event.target.value;
+
+    setModelo(value);
+    setFixos(sharedDefaults(assistantTemplates.find((item) => item.id === value)));
+    setResultado(null);
+    setError("");
+  };
+
+  const blockInfo = (tipo) => {
+    if (BLOCK_INFO[tipo]) {
+      return BLOCK_INFO[tipo];
+    }
+
+    const blockTemplate = templates.find((item) => item.id === tipo);
+
+    return blockTemplate ? templateBlockInfo(blockTemplate) : null;
+  };
 
   useEffect(() => () => clearTimeout(copyTimer.current), []);
 
@@ -49,7 +108,7 @@ function SheetAssistant() {
     setIsLoading(true);
 
     try {
-      const response = await assistantService.formatSheet(texto);
+      const response = await assistantService.formatSheet(texto, modelo, template ? fixos : undefined);
 
       if (response.status === "Success") {
         setResultado(response);
@@ -85,6 +144,48 @@ function SheetAssistant() {
   return (
     <div className="text-card-foreground">
       <form onSubmit={handleFormat}>
+        <label htmlFor="modelo" className="mb-2 block text-center">
+          Modelo do cartaz
+        </label>
+
+        <select id="modelo" value={modelo} onChange={handleModeloChange} className={`${SELECT_CLASS} mb-4`}>
+          {BUILT_IN_MODES.map((mode) => <option key={mode.value} value={mode.value}>{mode.label}</option>)}
+          {assistantTemplates.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+        </select>
+
+        {templatesError && (
+          <p role="status" className="-mt-2 mb-4 text-center text-sm text-muted-foreground">
+            Modelos personalizados indisponíveis no momento.{" "}
+            <button
+              type="button"
+              onClick={retryTemplates}
+              className="font-semibold underline transition hover:text-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Tentar de novo
+            </button>
+          </p>
+        )}
+
+        {sharedFields.length > 0 && (
+          <div className="mb-4 grid grid-cols-2 gap-3">
+            {sharedFields.map((field) => (
+              <div key={field.name}>
+                <label htmlFor={`fixo-${field.name}`} className="mb-1 block text-center text-sm">
+                  {field.label} <span className="text-muted-foreground">(todos os cartazes)</span>
+                </label>
+                <input
+                  id={`fixo-${field.name}`}
+                  type="text"
+                  value={fixos[field.name] ?? ""}
+                  placeholder={field.placeholder}
+                  onChange={(event) => setFixos((current) => ({ ...current, [field.name]: event.target.value }))}
+                  className="w-full rounded-lg border border-border bg-input px-3 py-2 text-center text-sm text-foreground outline-none transition placeholder:text-muted-foreground hover:border-secondary focus:border-ring focus:ring-1 focus:ring-ring"
+                />
+              </div>
+            ))}
+          </div>
+        )}
+
         <label htmlFor="ofertas" className="mb-2 block text-center">
           Cole a lista de ofertas, uma por linha
         </label>
@@ -94,12 +195,12 @@ function SheetAssistant() {
           rows={8}
           value={texto}
           onChange={(event) => setTexto(event.target.value)}
-          placeholder={"COXINHA DA ASA AURORA PREMIUM APIMENTADA 800G R$ 13,99\nCUPIM BOVINO POR KG R$ 34,99\nPÃO DE FORMA GUARANY TRAD. 450G 2 R$ 5,00"}
+          placeholder={template ? templatePlaceholder(template) : DEFAULT_PLACEHOLDER}
           className="w-full resize-y rounded-lg border border-border bg-input px-4 py-3 font-mono text-sm text-foreground outline-none transition placeholder:text-muted-foreground hover:border-secondary focus:border-ring focus:ring-1 focus:ring-ring"
         />
 
         <p className="mt-2 text-center text-sm text-muted-foreground">
-          O assistente identifica sozinho o que é promoção normal e o que é 10zão.
+          {template ? template.description : builtInMode?.hint}
         </p>
 
         <ErrorText alert className="mb-2 mt-2">{error}</ErrorText>
@@ -136,7 +237,12 @@ function SheetAssistant() {
           )}
 
           {blocos.map(({ tipo, linhas }) => {
-            const info = BLOCK_INFO[tipo];
+            const info = blockInfo(tipo);
+
+            if (!info) {
+              return null;
+            }
+
             const conteudo = rowsToTsv(linhas, info.layout.columns);
 
             return (

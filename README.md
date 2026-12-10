@@ -10,6 +10,10 @@ do processo manual.
 - **Cartaz grande (A4)** — um produto por página.
 - **Cartaz pequeno (A5)** — dois produtos por página.
 - **Cartaz combo** — oferta do tipo "N unidades por R$ 10,00".
+- **Modelos personalizados** — aba "Personalizado", com modelos definidos em arquivo no
+  back-end. O primeiro é a **Oferta da Live**: chamada no topo, produto à direita, preço
+  `DE`/`POR`, percentual de economia calculado sozinho e rodapé. Funciona no formulário,
+  na planilha (com modelo `.xlsx` gerado na hora) e no assistente.
 - **Entrada individual** — formulário para um cartaz de cada vez.
 - **Importação de planilha** — `.xlsx`/`.xls` para gerar vários cartazes de uma vez
   (até 200 por envio), com validação de cabeçalhos e de linhas incompletas.
@@ -18,7 +22,8 @@ do processo manual.
   normal e o que é combo, normaliza a medida para `UN`/`KG`, tira o `R$` do preço e devolve
   cada bloco na ordem de colunas do arquivo modelo. Cada bloco pode ser copiado como texto,
   para colar na planilha, ou baixado como `.xlsx` já preenchido, pronto para subir na
-  importação de planilha.
+  importação de planilha. Um seletor escolhe o modelo: automático (padrão e combo), só
+  padrão, só combo ou um modelo personalizado, com chamada e rodapé do lote editáveis.
 
 ## Tecnologias
 
@@ -32,7 +37,8 @@ do processo manual.
 backend/          API Express que monta e serve os PDFs
   src/
     controllers/  validação do payload e resposta HTTP
-    services/     montagem do PDF (layout, textos, geração)
+    services/     montagem do PDF (layout, textos, geração, ajuste de fonte)
+    templates/    modelos personalizados de cartaz (um arquivo por modelo)
     utils/        criação de diretório, limpeza de PDFs, fontes
 front-end/        SPA React
   src/
@@ -101,15 +107,27 @@ onde `download` é a URL do PDF gerado.
 | `POST /api/posters/big` | `produto`, `preco`, `medida` (opcional: `limite`) |
 | `POST /api/posters/small` | `produto`, `preco`, `medida` (opcional: `limite`) |
 | `POST /api/posters/combo` | `produto`, `medida`, `comboQtd` (opcional: `comboVlr`) |
+| `POST /api/posters/custom/:id` | os campos obrigatórios do modelo `:id` (veja abaixo) |
+
+`GET /api/posters/templates` lista os modelos personalizados: `id`, `label`, `description`,
+`fields` (nome, rótulo, coluna da planilha, tipo, obrigatório, padrão) e `example`. O
+front monta o formulário e o modelo de planilha a partir dessa lista. Na Oferta da Live
+(`oferta-live`) os campos são `produto`, `precoDe`, `preco` e `medida`, mais os opcionais
+`limite`, `chamada` e `rodape` (os dois últimos com texto padrão quando ausentes).
 
 ### Assistente
 
 | Rota | Corpo | Resposta |
 |---|---|---|
-| `POST /api/assistant/format` | `{ "texto": "..." }` (até 5000 caracteres) | `{ status, blocos, avisos }` |
+| `POST /api/assistant/format` | `{ "texto": "...", "modelo"?: "...", "fixos"?: {...} }` (texto até 5000 caracteres) | `{ status, blocos, avisos }` |
 
-Cada bloco traz `tipo` (`promocional` ou `combo`) e `linhas` já no formato aceito pelas rotas
-de cartaz. Linhas com campo obrigatório faltando são descartadas e viram `avisos`.
+`modelo` é `auto` (padrão: separa promoção e combo), `promocional`, `combo` ou o `id` de um
+modelo personalizado. Com um modelo personalizado, `fixos` traz os campos do lote
+(`chamada`, `rodape`), que valem para todas as linhas.
+
+Cada bloco traz `tipo` (`promocional`, `combo` ou o `id` do modelo) e `linhas` já no formato
+aceito pelas rotas de cartaz. Linhas com campo obrigatório faltando são descartadas e viram
+`avisos`.
 
 Limites: 20 requisições por minuto por IP no geral e **5 por minuto na rota do assistente**,
 200 itens por requisição e corpo de até 1 MB. Os PDFs gerados ficam disponíveis em
@@ -125,7 +143,44 @@ minúsculas ou espaços em volta.
 |---|---|
 | Padrão | `Produto`, `Medida`, `Preco`, `Limite` (opcional) |
 | Combo | `Produto`, `Medida`, `Combovlr`, `Comboqtd` |
+| Oferta da Live | `Chamada`, `Produto`, `PrecoDe`, `Preco`, `Medida`, `Limite`, `Rodape` (`Chamada`, `Limite` e `Rodape` opcionais) |
 
 `Medida` é `UN` ou `KG` — a gramatura do produto fica no nome, não nesta coluna. `Preco` e
 `Combovlr` levam só o número (`13,99`), sem `R$`. No combo, `Comboqtd` × `Combovlr` fecha em
 R$ 10,00, que é o valor impresso no cartaz.
+
+Na Oferta da Live, `PrecoDe` precisa ser maior que `Preco`; o percentual de `ECONOMIZE` é
+calculado e arredondado. Para quebrar a linha do produto num ponto escolhido, use Alt+Enter
+dentro da célula (no formulário, Enter).
+
+Célula de `Chamada` ou `Rodape` em branco tira esse texto do cartaz; sem a coluna na planilha,
+todos os cartazes usam o texto padrão. Um texto que não cabe no espaço dele, nem no menor
+tamanho de fonte, é recusado com a indicação do cartaz e do campo.
+
+## Como criar um novo modelo de cartaz
+
+1. Crie um arquivo em `backend/src/templates/` (use `ofertaLive.ts` como base) e exporte
+   `defineTemplate({ ... })` com:
+   - `id`, `label` e `description`: o `id` vai na URL e no nome da planilha.
+   - `fields`: cada campo tem `name`, `label` (formulário), `column` (cabeçalho da planilha) e
+     `type` (`text`, `price` ou `measure`), além de `required`, `default`, `placeholder`,
+     `shared` (vale para o lote inteiro no assistente), `multiline`, `layout` (`full`/`half`) e
+     `assistant` (explica o campo para a IA; sem ele, o campo não é pedido ao assistente).
+   - `derive(row)` e `validate(row)` (opcionais): calculam campos extras e devolvem uma
+     mensagem de erro, ou `null`.
+   - `example`: linhas usadas no `.xlsx` modelo e na ajuda.
+   - `elements`: os textos do cartaz, em pontos de uma página A4 (595 × 842). Cada um tem
+     `text(row)`, `x`, `y` (topo da caixa), `width`, `fontSize` (um número ou uma lista do
+     maior para o menor, e o sistema usa o maior que couber), `maxLines`/`maxHeight`,
+     `alignment` e `when` (só desenha se esse campo estiver preenchido).
+   - `assistant` (opcional): instruções e um exemplo para a IA. Sem ele, o modelo não aparece
+     no seletor do assistente.
+2. Registre o modelo em `backend/src/templates/index.ts`.
+
+Os cartazes são impressos numa folha amarela pré-impressa com dois emblemas fixos no topo:
+o selo "Alerta Preço Baixo", à esquerda, e o campo "Validade", à direita. As áreas deles ficam
+em `backend/src/templates/sheet.ts`. Ao subir, o servidor avisa no log, com o prefixo
+`[modelos]`, quando a caixa de algum texto de um modelo pode cair sobre essas áreas.
+
+O front não precisa mudar: formulário, planilha, modelo `.xlsx` e seletor do assistente
+são montados a partir de `GET /api/posters/templates`.

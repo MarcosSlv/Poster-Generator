@@ -163,7 +163,13 @@ export const generatePosterService = async (
       && asText(row.medida).trim() !== "");
 
   const build = POSTER_BUILDERS[tamanho] ?? POSTER_BUILDERS["cartaz-grande"];
-  const pdfDocGenerator = pdfMake.createPdf(build(validRows as never[]));
+
+  return writePdf(build(validRows as never[]), outputFilePath);
+};
+
+// Gera o PDF com a fonte Urbane já registrada e grava no caminho informado.
+export const writePdf = (docDefinition: TDocumentDefinitions, outputFilePath: string): Promise<void> => {
+  const pdfDocGenerator = pdfMake.createPdf(docDefinition);
 
   return new Promise<void>((resolve, reject) => {
     pdfDocGenerator.getBuffer(async (buffer) => {

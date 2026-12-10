@@ -5,6 +5,7 @@ export const SHEET_LAYOUTS = {
     requiredHeaders: ["produto", "medida", "preco"],
     currencyHeaders: ["preco"],
     headerAliases: {},
+    headerLabels: { produto: "Produto", medida: "Medida", preco: "Preco", limite: "Limite" },
     columns: ["produto", "medida", "preco", "limite"],
     columnLabels: ["Produto", "Medida", "Preco", "Limite"]
   },
@@ -12,9 +13,27 @@ export const SHEET_LAYOUTS = {
     requiredHeaders: ["produto", "medida", "combovlr", "comboqtd"],
     currencyHeaders: ["combovlr"],
     headerAliases: { combovlr: "comboVlr", comboqtd: "comboQtd" },
+    headerLabels: { produto: "Produto", medida: "Medida", combovlr: "Combovlr", comboqtd: "Comboqtd" },
     columns: ["produto", "medida", "comboVlr", "comboQtd"],
     columnLabels: ["Produto", "Medida", "Combovlr", "Comboqtd"]
   }
+};
+
+// Layout de planilha de um modelo personalizado, a partir dos campos que a API descreve.
+// Os cabeçalhos são comparados em minúsculas, como nos modelos padrão e combo.
+export const templateSheetLayout = (template) => {
+  const header = (field) => field.column.trim().toLowerCase();
+
+  return {
+    requiredHeaders: template.fields.filter((field) => field.required).map(header),
+    currencyHeaders: template.fields.filter((field) => field.type === 'price').map(header),
+    headerAliases: Object.fromEntries(template.fields.map((field) => [header(field), field.name])),
+    headerLabels: Object.fromEntries(template.fields.map((field) => [header(field), field.column])),
+    // Linha sem esta coluna preenchida é ignorada (resto de planilha, rodapé de lista).
+    keyHeader: header(template.fields.find((field) => field.required) ?? template.fields[0]),
+    columns: template.fields.map((field) => field.name),
+    columnLabels: template.fields.map((field) => field.column)
+  };
 };
 
 export const rowsToTsv = (rows, columns) =>
@@ -28,9 +47,13 @@ export const MESSAGES = {
   unreadable: "Erro ao ler o arquivo. Certifique-se de que está tudo correto na planilha."
 };
 
-// "1.299,99" → "1299.99": com vírgula decimal, o ponto é separador de milhar.
+// Só pontos de milhar, sem centavos: "1.299", "12.500".
+const THOUSANDS_ONLY = /^\d{1,3}(\.\d{3})+$/;
+
+// "1.299,99" → "1299.99" e "1.299" → "1299": com vírgula decimal, ou com grupos
+// de três dígitos, o ponto é separador de milhar.
 const normalizeDecimal = (text) =>
-  text.includes(',') ? text.replace(/\./g, '').replace(',', '.') : text;
+  text.includes(',') || THOUSANDS_ONLY.test(text) ? text.replace(/\./g, '').replace(',', '.') : text;
 
 export const formatCurrency = (value) => {
   if (value === null || value === undefined || value === '') {
@@ -54,10 +77,10 @@ const readHeaders = (headerRow) =>
     .map((name, column) => ({ name: String(name ?? '').trim().toLowerCase(), column }))
     .filter((header) => header.name !== '');
 
-const describeMissingFields = (invalidRows) => {
+const describeMissingFields = (invalidRows, labels = {}) => {
   const preview = invalidRows
     .slice(0, 3)
-    .map(({ line, missingFields }) => `linha ${line} (${missingFields.join(', ')})`)
+    .map(({ line, missingFields }) => `linha ${line} (${missingFields.map((name) => labels[name] ?? name).join(', ')})`)
     .join('; ');
 
   const remaining = invalidRows.length - 3;
@@ -67,7 +90,7 @@ const describeMissingFields = (invalidRows) => {
 };
 
 export const parseSheet = (arrayBuffer, layout) => {
-  const { requiredHeaders, currencyHeaders, headerAliases } = layout;
+  const { requiredHeaders, currencyHeaders, headerAliases, headerLabels = {}, keyHeader = 'produto' } = layout;
 
   let jsonData;
 
@@ -86,8 +109,12 @@ export const parseSheet = (arrayBuffer, layout) => {
   const headers = readHeaders(jsonData[0]);
   const headerNames = headers.map((header) => header.name);
 
-  if (!requiredHeaders.every((header) => headerNames.includes(header))) {
-    return { rows: [], error: MESSAGES.invalidHeaders };
+  const missingHeaders = requiredHeaders.filter((header) => !headerNames.includes(header));
+
+  if (missingHeaders.length > 0) {
+    const missing = missingHeaders.map((header) => headerLabels[header] ?? header).join(', ');
+
+    return { rows: [], error: `${MESSAGES.invalidHeaders} Faltando: ${missing}.` };
   }
 
   const rows = [];
@@ -105,7 +132,7 @@ export const parseSheet = (arrayBuffer, layout) => {
       parsed[name] = currencyHeaders.includes(name) ? formatCurrency(cell) : cell;
     });
 
-    if (isEmpty(parsed.produto)) {
+    if (isEmpty(parsed[keyHeader])) {
       return;
     }
 
@@ -126,7 +153,7 @@ export const parseSheet = (arrayBuffer, layout) => {
   });
 
   if (invalidRows.length > 0) {
-    return { rows: [], error: describeMissingFields(invalidRows) };
+    return { rows: [], error: describeMissingFields(invalidRows, headerLabels) };
   }
 
   if (rows.length === 0) {

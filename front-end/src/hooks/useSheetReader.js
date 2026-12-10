@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 
 import { MESSAGES, SHEET_LAYOUTS, parseSheet } from "../services/sheetParser";
 
-const useSheetReader = (fileList, layoutName) => {
+// `layout` é o nome de um layout fixo ("standard", "combo") ou o objeto de layout
+// de um modelo personalizado (templateSheetLayout). O objeto precisa ser estável (useMemo).
+const useSheetReader = (fileList, layout) => {
   const [dataArray, setDataArray] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -30,7 +32,8 @@ const useSheetReader = (fileList, layoutName) => {
         return;
       }
 
-      const { rows, error: parseError } = parseSheet(event.target.result, SHEET_LAYOUTS[layoutName]);
+      const sheetLayout = typeof layout === "string" ? SHEET_LAYOUTS[layout] : layout;
+      const { rows, error: parseError } = parseSheet(event.target.result, sheetLayout);
 
       setDataArray(rows);
       setError(parseError);
@@ -52,7 +55,7 @@ const useSheetReader = (fileList, layoutName) => {
       cancelled = true;
       reader.abort();
     };
-  }, [file, layoutName]);
+  }, [file, layout]);
 
   return { dataArray, loading, error };
 };
