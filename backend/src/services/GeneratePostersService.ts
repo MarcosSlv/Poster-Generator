@@ -5,7 +5,7 @@ import { promises as fsPromises } from "fs";
 import path from "path";
 
 import { posterContent, comboPosterContent } from "../types/posterContent";
-import { asPrice, asText, formatText } from "./posterText";
+import { asPrice, asText, comboUnitPrice, formatText } from "./posterText";
 import {
   BIG_POSTER,
   COMBO_POSTER,
@@ -134,9 +134,12 @@ const generateComboPoster = (data: comboPosterContent[]): TDocumentDefinitions =
       margin: STACK_MARGINS.combo
     };
 
-    if (row.comboVlr) {
+    // Calculado aqui: o valor de cada unidade enviado pela tela é ignorado.
+    const unitPrice = comboUnitPrice(row.comboQtd);
+
+    if (unitPrice) {
       page.stack.push(
-        text(`NESTA OFERTA A UNIDADE SAI POR R$${asPrice(row.comboVlr)}`, COMBO_POSTER.unidade)
+        text(`NESTA OFERTA A UNIDADE SAI POR R$${unitPrice}`, COMBO_POSTER.unidade)
       );
     }
 

@@ -21,6 +21,9 @@ export type TemplateField = {
   multiline?: boolean;
   // Formulário: ocupa a linha toda ou meia linha. Padrão: texto inteiro, o resto meia.
   layout?: "full" | "half";
+  // Formulário: avisa na hora quando este preço não é maior que o do campo indicado
+  // (ex.: Preço de > Preço por). A regra que vale na geração é a de `validate`.
+  greaterThan?: string;
   // Explica o campo para o assistente de IA. Campos sem isto não são pedidos à IA.
   assistant?: string;
 };

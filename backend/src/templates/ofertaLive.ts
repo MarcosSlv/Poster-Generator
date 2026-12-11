@@ -59,6 +59,7 @@ export default defineTemplate({
       column: "PrecoDe",
       type: "price",
       required: true,
+      greaterThan: "preco",
       placeholder: "27,99",
       assistant: "Preço antigo, o maior dos dois: o que vem depois de \"DE\", \"de\", \"era\" ou riscado. Apenas o número, com vírgula decimal e duas casas: 27,99."
     },

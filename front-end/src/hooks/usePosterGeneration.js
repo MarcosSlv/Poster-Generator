@@ -16,7 +16,9 @@ const usePosterGeneration = () => {
     setSubmitError("");
   }, []);
 
-  const generate = useCallback(async (request) => {
+  // describeError (opcional) ajusta a mensagem de erro do servidor antes de mostrar,
+  // ex.: trocar "cartaz 3" pela linha da planilha.
+  const generate = useCallback(async (request, describeError = (message) => message) => {
     clearResult();
     setIsSubmiting(true);
 
@@ -27,11 +29,11 @@ const usePosterGeneration = () => {
         setDownloadUrl(response.download);
         setSuccessMessage(response.message);
       } else {
-        setSubmitError(response.message || FALLBACK_ERROR);
+        setSubmitError(describeError(response.message || FALLBACK_ERROR));
       }
     } catch (error) {
       console.error("Erro ao criar cartaz:", error);
-      setSubmitError(getRequestErrorMessage(error));
+      setSubmitError(describeError(getRequestErrorMessage(error)));
     } finally {
       setIsSubmiting(false);
     }

@@ -121,7 +121,11 @@ export const validateTemplateRows = (template: PosterTemplate, sheet: unknown): 
     const normalized = normalizeTemplateRow(template, item);
 
     if (normalized.problems.length > 0) {
-      problems.push(`cartaz ${line} (${normalized.problems.join(", ")})`);
+      // O produto junto do número: quem lê acha o cartaz sem contar linhas.
+      const produto = typeof item.produto === "string" ? item.produto.trim() : "";
+      const name = produto !== "" ? `, ${produto}` : "";
+
+      problems.push(`cartaz ${line}${name} (${normalized.problems.join(", ")})`);
       return;
     }
 

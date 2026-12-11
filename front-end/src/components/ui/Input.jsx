@@ -1,15 +1,22 @@
 import PropTypes from "prop-types";
 
-function Input({ id, type, placeholder, name, accept, step, register, validation, className = "" }) {
+import { errorIdFor } from "./fieldIds";
+
+function Input({ id, type, placeholder, name, accept, inputMode, register, validation, invalid = false, hintId, className = "" }) {
+  const inputId = id ?? name;
+
   return (
     <input
-      id={id ?? name}
+      id={inputId}
       type={type}
       placeholder={placeholder}
       accept={accept}
-      step={step}
+      inputMode={inputMode}
+      autoComplete="off"
+      aria-invalid={invalid || undefined}
+      aria-describedby={invalid ? errorIdFor(inputId) : hintId}
       {...register(name, validation)}
-      className={`flex-1 rounded-lg border border-border bg-input px-6 py-2 text-foreground outline-none transition placeholder:text-muted-foreground hover:border-secondary focus:border-ring focus:ring-1 focus:ring-ring ${className}`}
+      className={`flex-1 rounded-lg border border-field bg-input px-3 py-2 text-foreground outline-none transition placeholder:text-muted-foreground hover:border-foreground focus:border-ring focus:ring-1 focus:ring-ring ${className}`}
     />);
 }
 
@@ -19,9 +26,11 @@ Input.propTypes = {
   placeholder: PropTypes.string,
   name: PropTypes.string.isRequired,
   accept: PropTypes.string,
-  step: PropTypes.string,
+  inputMode: PropTypes.oneOf(["text", "decimal", "numeric"]),
   register: PropTypes.func.isRequired,
   validation: PropTypes.object,
+  invalid: PropTypes.bool,
+  hintId: PropTypes.string,
   className: PropTypes.string
 };
 

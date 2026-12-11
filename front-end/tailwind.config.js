@@ -23,8 +23,12 @@ export default {
         "accent-foreground": "var(--accent-foreground)",
         destructive: "var(--destructive)",
         "destructive-foreground": "var(--destructive-foreground)",
+        error: "var(--error)",
+        success: "var(--success)",
+        warning: "var(--warning)",
         border: "var(--border)",
         input: "var(--input)",
+        field: "var(--field-border)",
         ring: "var(--ring)",
         chart: {
           1: "var(--chart-1)",
