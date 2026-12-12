@@ -85,7 +85,7 @@ Sobe em `http://localhost:5173`. Ajuste `VITE_API_URL` no `.env` para apontar à
 
 | Variável | Descrição |
 |---|---|
-| `VITE_API_URL` | URL base da API, incluindo o sufixo `/api` |
+| `VITE_API_URL` | URL base da API, com ou sem o sufixo `/api` (o front acrescenta quando falta) |
 
 ## Scripts
 
@@ -202,7 +202,7 @@ O front e o backend são dois projetos na Vercel, ligados ao mesmo repositório.
 
 | Projeto | Root Directory | Variáveis |
 |---|---|---|
-| Front | `front-end` | `VITE_API_URL` = URL do projeto do backend + `/api` |
+| Front | `front-end` | `VITE_API_URL` = URL do projeto do backend (o `/api` no fim é opcional) |
 | Backend | `backend` | `GEMINI_API_KEY`, `GEMINI_MODEL` (opcional), `CORS_ORIGIN` = URL do front |
 
 No backend, a Vercel detecta o Express e usa o export padrão de `src/app.ts` como função,
