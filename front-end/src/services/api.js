@@ -1,6 +1,8 @@
 import axios from 'axios';
 
 // Backend de produção (projeto da Vercel), usado quando VITE_API_URL não vem no build.
+// Ele só aceita o front de produção (CORS_ORIGIN): previews e o dev local precisam
+// de VITE_API_URL próprio, ou os pedidos são recusados.
 const DEFAULT_API_URL = 'https://poster-generator-37ch.vercel.app/api';
 
 // As rotas do backend ficam sob /api. A variável pode vir com ou sem esse
@@ -8,7 +10,7 @@ const DEFAULT_API_URL = 'https://poster-generator-37ch.vercel.app/api';
 const apiBaseUrl = (url) => {
   const base = (url || DEFAULT_API_URL).trim().replace(/\/+$/, '');
 
-  return base.endsWith('/api') ? base : `${base}/api`;
+  return base.toLowerCase().endsWith('/api') ? base : `${base}/api`;
 };
 
 const baseURL = apiBaseUrl(import.meta.env.VITE_API_URL);

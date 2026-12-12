@@ -1,6 +1,11 @@
 const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
 const DEFAULT_MODEL = "gemini-flash-lite-latest";
 const REQUEST_TIMEOUT_MS = 60000;
+// Tempo total, com as novas tentativas, abaixo dos 90 s em que o front desiste
+// (front-end/src/services/api.js): ninguém espera por uma resposta que não chega.
+const TOTAL_DEADLINE_MS = 80000;
+// Nova tentativa só se sobrar pelo menos este tempo para ela responder.
+const MIN_ATTEMPT_MS = 10000;
 // Sobrecarga do Google (503 "high demand") costuma passar em segundos: tenta de novo
 // antes de desistir. Esperas entre as tentativas, em milissegundos.
 const RETRY_DELAYS_MS = [1500, 4000];
@@ -70,9 +75,9 @@ const extractText = (payload: GeminiResponse): string => {
 };
 
 // Um pedido ao Gemini, com o tempo máximo de resposta.
-const requestOnce = async (key: string, body: string): Promise<Response> => {
+const requestOnce = async (key: string, body: string, timeoutMs: number): Promise<Response> => {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     return await fetch(`${ENDPOINT}/${model()}:generateContent`, {
@@ -113,17 +118,20 @@ export const generateJson = async <T>({ systemInstruction, userText, responseSch
     }
   });
 
-  let response = await requestOnce(key, body);
+  const deadline = Date.now() + TOTAL_DEADLINE_MS;
+  const timeLeft = () => deadline - Date.now();
+
+  let response = await requestOnce(key, body, Math.min(REQUEST_TIMEOUT_MS, timeLeft()));
 
   for (const delay of RETRY_DELAYS_MS) {
-    if (!TRANSIENT_STATUS.has(response.status)) {
+    if (!TRANSIENT_STATUS.has(response.status) || timeLeft() - delay < MIN_ATTEMPT_MS) {
       break;
     }
 
     console.warn("Gemini respondeu", response.status, `; nova tentativa em ${delay}ms`);
     await response.text().catch(() => "");
     await new Promise((resolve) => setTimeout(resolve, delay));
-    response = await requestOnce(key, body);
+    response = await requestOnce(key, body, Math.min(REQUEST_TIMEOUT_MS, timeLeft()));
   }
 
   if (response.status === 429) {
