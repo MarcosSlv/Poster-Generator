@@ -8,6 +8,26 @@ const normalizeOrigin = (origin: string) => origin.trim().toLowerCase().replace(
 
 const allowedOrigins = (process.env.CORS_ORIGIN ?? "").split(",").map(normalizeOrigin).filter(Boolean);
 
+// Uma entrada pode ter "*" no lugar de parte do endereço, para os previews da Vercel,
+// cujo endereço muda a cada deploy: "https://poster-generator-*-meu-time.vercel.app".
+// O "*" casa só letras, números e hífen: não atravessa "." nem "/", então não
+// libera outro domínio.
+const originMatcher = (allowed: string) => {
+  if (!allowed.includes("*")) {
+    return (origin: string) => origin === allowed;
+  }
+
+  const pattern = allowed
+    .split("*")
+    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
+    .join("[a-z0-9-]+");
+  const regex = new RegExp(`^${pattern}$`);
+
+  return (origin: string) => regex.test(origin);
+};
+
+const originMatchers = allowedOrigins.map(originMatcher);
+
 if (allowedOrigins.length === 0) {
   console.warn("CORS_ORIGIN não configurado: todas as origens serão aceitas.");
 }
@@ -29,7 +49,7 @@ app.use(cors({
       return callback(null, true);
     }
 
-    if (allowedOrigins.includes(normalizeOrigin(origin))) {
+    if (originMatchers.some((matches) => matches(normalizeOrigin(origin)))) {
       return callback(null, true);
     }
 

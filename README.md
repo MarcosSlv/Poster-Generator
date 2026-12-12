@@ -77,7 +77,7 @@ Sobe em `http://localhost:5173`. Ajuste `VITE_API_URL` no `.env` para apontar à
 | Variável | Descrição |
 |---|---|
 | `PORT` | Porta do servidor (padrão `3333`) |
-| `CORS_ORIGIN` | Origens liberadas, separadas por vírgula. **Se ficar vazio, todas as origens são aceitas** — defina em produção |
+| `CORS_ORIGIN` | Origens liberadas, separadas por vírgula. Uma entrada pode ter `*` no lugar de parte do endereço (letras, números e hífen), para os previews da Vercel. **Se ficar vazio, todas as origens são aceitas** — defina em produção |
 | `GEMINI_API_KEY` | Chave do [Google AI Studio](https://aistudio.google.com/apikey) usada pelo assistente. Sem ela a rota do assistente responde `503` e o resto segue funcionando |
 | `GEMINI_MODEL` | Modelo do assistente (padrão `gemini-flash-lite-latest`, alias que acompanha a versão estável mais nova) |
 
@@ -203,7 +203,7 @@ O front e o backend são dois projetos na Vercel, ligados ao mesmo repositório.
 | Projeto | Root Directory | Variáveis |
 |---|---|---|
 | Front | `front-end` | `VITE_API_URL` = URL do projeto do backend (o `/api` no fim é opcional) |
-| Backend | `backend` | `GEMINI_API_KEY`, `GEMINI_MODEL` (opcional), `CORS_ORIGIN` = URL do front |
+| Backend | `backend` | `GEMINI_API_KEY`, `GEMINI_MODEL` (opcional), `CORS_ORIGIN` = URL do front e, para os previews, `https://poster-generator-*-<time>.vercel.app` |
 
 No backend, a Vercel detecta o Express e usa o export padrão de `src/app.ts` como função,
 sem configuração própria; a fonte entra na função pelo caminho escrito em `src/utils/fontFile.ts`. A fonte
