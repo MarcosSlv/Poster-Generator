@@ -29,7 +29,7 @@ export const validateSheet = (sheet: unknown, requiredFields: string[]): Validat
   );
 
   if (!rowsAreValid) {
-    return { ok: false, message: "Verifique se o conteúdo enviado na planilha está correto" };
+    return { ok: false, message: "Algum cartaz chegou com um campo obrigatório vazio. Confira os campos e tente de novo." };
   }
 
   return { ok: true };

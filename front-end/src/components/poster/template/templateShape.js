@@ -10,6 +10,7 @@ export const fieldShape = PropTypes.shape({
   default: PropTypes.string,
   placeholder: PropTypes.string,
   multiline: PropTypes.bool,
+  greaterThan: PropTypes.string,
   layout: PropTypes.oneOf(["full", "half"])
 });
 

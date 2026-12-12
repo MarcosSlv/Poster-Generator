@@ -6,6 +6,18 @@ export const asText = (value: unknown): string =>
 
 export const asPrice = (value: unknown): string => asText(value).replace(".", ",");
 
+// 10zão: o cartaz é sempre R$ 10,00, e o preço de cada unidade é R$ 10,00 dividido
+// pela quantidade. Nunca vem de quem preenche. Vazio quando a quantidade não é válida.
+export const COMBO_TOTAL = 10;
+
+export const comboUnitPrice = (quantidade: unknown): string => {
+  const quantity = Number(asText(quantidade).trim());
+
+  return Number.isInteger(quantity) && quantity > 0
+    ? (COMBO_TOTAL / quantity).toFixed(2).replace(".", ",")
+    : "";
+};
+
 // Só pontos de milhar, sem centavos: "1.299", "12.500".
 const THOUSANDS_ONLY = /^\d{1,3}(\.\d{3})+$/;
 

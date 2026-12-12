@@ -7,12 +7,9 @@ import {
   templateResponseSchema
 } from "./assistantPrompt";
 import { MAX_ROWS, REQUIRED_FIELDS, isFilled, validateSheet } from "./sheetValidation";
-import { normalizePrice } from "./posterText";
+import { comboUnitPrice, normalizePrice } from "./posterText";
 import { normalizeTemplateRow } from "./templateValidation";
 import { PosterTemplate } from "../templates/types";
-
-const COMBO_TOTAL = 10;
-const COMBO_TOLERANCE = 0.1;
 
 export type AssistantKind = "promocional" | "combo";
 export type AssistantRow = Record<string, string>;
@@ -52,9 +49,12 @@ const toRow = (raw: RawRow): { tipo: AssistantKind; linha: AssistantRow } => {
   const medida = normalizeMeasure(raw.medida);
 
   if (raw.tipo === "combo") {
+    const comboQtd = normalizeQuantity(raw.comboQtd);
+
+    // O preço de cada sai da quantidade (R$ 10,00 ÷ quantidade), não do texto.
     return {
       tipo: "combo",
-      linha: { produto, medida, comboVlr: normalizePrice(raw.comboVlr), comboQtd: normalizeQuantity(raw.comboQtd) }
+      linha: { produto, medida, comboVlr: comboUnitPrice(comboQtd), comboQtd }
     };
   }
 
@@ -71,17 +71,6 @@ const missingFields = (tipo: AssistantKind, linha: AssistantRow) =>
   (tipo === "combo" ? REQUIRED_FIELDS.combo : REQUIRED_FIELDS.default)
     .filter((field) => !isFilled(linha[field]))
     .map((field) => FIELD_LABELS[field] ?? field);
-
-const comboIsOff = (linha: AssistantRow) => {
-  const valor = Number(linha.comboVlr.replace(",", "."));
-  const quantidade = Number(linha.comboQtd);
-
-  if (!Number.isFinite(valor) || !Number.isFinite(quantidade) || quantidade === 0) {
-    return false;
-  }
-
-  return Math.abs(valor * quantidade - COMBO_TOTAL) > COMBO_TOLERANCE;
-};
 
 // "auto" deixa a IA separar promoção e combo; "promocional" ou "combo" forçam o tipo.
 export type AssistantMode = "auto" | AssistantKind;
@@ -116,10 +105,7 @@ export const formatSheetService = async (texto: string, modo: AssistantMode = "a
       return;
     }
 
-    if (tipo === "combo" && comboIsOff(linha)) {
-      avisos.push(`${descricao}: ${linha.comboQtd} x R$ ${linha.comboVlr} não fecha em R$ 10,00. Confira.`);
-    }
-
+    // Combo que não fecha em R$ 10,00 é avisado na própria linha, na tela do assistente.
     grupos[tipo].push(linha);
   });
 

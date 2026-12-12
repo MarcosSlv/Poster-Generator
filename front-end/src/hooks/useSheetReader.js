@@ -6,6 +6,7 @@ import { MESSAGES, SHEET_LAYOUTS, parseSheet } from "../services/sheetParser";
 // de um modelo personalizado (templateSheetLayout). O objeto precisa ser estável (useMemo).
 const useSheetReader = (fileList, layout) => {
   const [dataArray, setDataArray] = useState([]);
+  const [lines, setLines] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -14,6 +15,7 @@ const useSheetReader = (fileList, layout) => {
   useEffect(() => {
     if (!file) {
       setDataArray([]);
+      setLines([]);
       setError(null);
       setLoading(false);
       return;
@@ -24,6 +26,7 @@ const useSheetReader = (fileList, layout) => {
     setLoading(true);
     setError(null);
     setDataArray([]);
+    setLines([]);
 
     const reader = new FileReader();
 
@@ -33,9 +36,10 @@ const useSheetReader = (fileList, layout) => {
       }
 
       const sheetLayout = typeof layout === "string" ? SHEET_LAYOUTS[layout] : layout;
-      const { rows, error: parseError } = parseSheet(event.target.result, sheetLayout);
+      const { rows, lines: readLines, error: parseError } = parseSheet(event.target.result, sheetLayout);
 
       setDataArray(rows);
+      setLines(readLines);
       setError(parseError);
       setLoading(false);
     };
@@ -57,7 +61,9 @@ const useSheetReader = (fileList, layout) => {
     };
   }, [file, layout]);
 
-  return { dataArray, loading, error };
+  // dataArray: só as linhas válidas (as que viram cartaz).
+  // lines: todas as linhas lidas, com problemas e avisos por campo, para a prévia.
+  return { dataArray, lines, loading, error };
 };
 
 export default useSheetReader;

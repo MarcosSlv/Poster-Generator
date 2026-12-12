@@ -8,6 +8,8 @@ const LOAD_ERROR = "Não foi possível carregar os modelos de cartaz.";
 // A lista de modelos muda só com um deploy novo: busca uma vez e guarda.
 let cached = null;
 let pending = null;
+// Telas que usam a lista: quando uma nova tentativa dá certo, todas recebem os modelos.
+const listeners = new Set();
 
 const loadTemplates = () => {
   if (!pending) {
@@ -18,6 +20,7 @@ const loadTemplates = () => {
         }
 
         cached = data.templates;
+        listeners.forEach((listener) => listener(cached));
         return cached;
       })
       .catch((error) => {
@@ -34,6 +37,17 @@ const useTemplates = () => {
   const [loading, setLoading] = useState(cached === null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const listener = (list) => {
+      setTemplates(list);
+      setLoading(false);
+      setError("");
+    };
+
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  }, []);
 
   useEffect(() => {
     if (cached) {

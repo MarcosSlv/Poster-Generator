@@ -1,50 +1,64 @@
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import { useForm } from "react-hook-form";
 
 import { templateService } from "../../../services/templateService";
 import usePosterGeneration from "../../../hooks/usePosterGeneration";
+import { useFormDraft } from "../../../hooks/useSessionState";
 
 import Input from "../../ui/Input";
+import { errorIdFor, hintIdFor } from "../../ui/fieldIds";
+import PriceHint from "../../ui/PriceHint";
 import ErrorText from "../../ui/ErrorText";
+import LockedFields from "../../ui/LockedFields";
 import DownloadResult from "../DownloadResult";
 import SubmitPosterButton from "../SubmitPosterButton";
-import { MEASURES, PRICE_PATTERN, defaultValues, isFullWidth } from "./templateFields";
+import { MEASURES, comparisonProblem, defaultValues, discountPercent, isFullWidth, preparedTemplateRow, validationFor } from "./templateFields";
 import { templateShape } from "./templateShape";
 
-const CONTROL_CLASS = "w-full rounded-lg border border-border bg-input px-4 py-2 text-foreground outline-none transition placeholder:text-muted-foreground hover:border-secondary focus:border-ring focus:ring-1 focus:ring-ring";
-
-const validationFor = (field) => {
-  const rules = field.required ? { required: "Campo obrigatório" } : {};
-
-  if (field.type === "price") {
-    rules.pattern = { value: PRICE_PATTERN, message: "Use o formato 2,50 ou 2.50" };
-  }
-
-  return rules;
-};
+const CONTROL_CLASS = "w-full rounded-lg border border-field bg-input px-4 py-2 text-foreground outline-none transition placeholder:text-muted-foreground hover:border-foreground focus:border-ring focus:ring-1 focus:ring-ring";
 
 function TemplateSingleForm({ template }) {
-  const { register, handleSubmit, formState: { errors }, watch, reset } = useForm({
+  const { register, handleSubmit, formState: { errors, touchedFields }, watch, reset, setValue } = useForm({
     defaultValues: defaultValues(template)
   });
+  // Recarregar a página não perde o que já foi digitado.
+  useFormDraft(`cartazes:rascunho:${template.id}`, { watch, reset });
   const { downloadUrl, successMessage, submitError, isSubmiting, generate, clearResult } = usePosterGeneration();
+  // Os formulários de todas as abas ficam montados juntos: cada um tem ids próprios.
+  const uid = useId();
+  const idFor = (name) => `${uid}-${name}`;
+
+  const values = watch();
+  const discount = discountPercent(template.fields, values);
 
   useEffect(() => {
     const subscription = watch(() => clearResult());
     return () => subscription.unsubscribe();
   }, [watch, clearResult]);
 
-  const onSubmit = (data) => generate(() => templateService.generate(template.id, [data]));
+  const onSubmit = (data) => generate(() => templateService.generate(template.id, [preparedTemplateRow(template.fields, data)]));
 
   const handleReset = () => {
     clearResult();
     reset(defaultValues(template));
   };
 
-  const renderControl = (field) => {
+  // Erro do campo: o do envio, ou, já na digitação, a comparação entre os preços
+  // (depois que o campo foi preenchido uma vez, para não piscar enquanto digita).
+  const errorFor = (field) =>
+    errors[field.name]?.message
+    ?? (touchedFields[field.name] ? comparisonProblem(field, values, template.fields) : null);
+
+  const renderControl = (field, error) => {
+    const rules = validationFor(field, template.fields);
+    const describedBy = {
+      "aria-invalid": error ? true : undefined,
+      "aria-describedby": error ? errorIdFor(idFor(field.name)) : undefined
+    };
+
     if (field.type === "measure") {
       return (
-        <select id={field.name} {...register(field.name, validationFor(field))} className={CONTROL_CLASS}>
+        <select id={idFor(field.name)} {...describedBy} {...register(field.name, rules)} className={CONTROL_CLASS}>
           {MEASURES.map((measure) => <option key={measure} value={measure}>{measure}</option>)}
         </select>
       );
@@ -53,10 +67,11 @@ function TemplateSingleForm({ template }) {
     if (field.multiline) {
       return (
         <textarea
-          id={field.name}
+          id={idFor(field.name)}
+          {...describedBy}
           rows={3}
           placeholder={field.placeholder}
-          {...register(field.name, validationFor(field))}
+          {...register(field.name, rules)}
           className={`${CONTROL_CLASS} resize-y text-center`}
         />
       );
@@ -64,11 +79,15 @@ function TemplateSingleForm({ template }) {
 
     return (
       <Input
+        id={idFor(field.name)}
         type="text"
+        inputMode={field.type === "price" ? "decimal" : undefined}
         name={field.name}
         placeholder={field.placeholder}
         register={register}
-        validation={validationFor(field)}
+        validation={rules}
+        invalid={!!error}
+        hintId={field.type === "price" ? hintIdFor(idFor(field.name)) : undefined}
         className="w-full text-center"
       />
     );
@@ -77,29 +96,46 @@ function TemplateSingleForm({ template }) {
   return (
     <div className="space-y-4 text-card-foreground">
       <form onSubmit={handleSubmit(onSubmit)}>
-        <div className="grid grid-cols-2 gap-4">
-          {template.fields.map((field) => (
-            <div key={field.name} className={`flex flex-col items-center ${isFullWidth(field) ? "col-span-2" : ""}`}>
-              <label htmlFor={field.name} className="mb-1 block text-center">
-                {field.label}
-                {!field.required && <span className="text-sm text-muted-foreground"> (opcional)</span>}
-              </label>
-              {renderControl(field)}
-              {field.multiline && (
-                <p className="mt-1 text-center text-xs text-muted-foreground">
-                  Enter quebra a linha no cartaz. Sem quebras, o sistema ajusta sozinho.
-                </p>
-              )}
-              <ErrorText className="mt-1">{errors[field.name]?.message}</ErrorText>
-            </div>
-          ))}
-        </div>
+        <LockedFields locked={isSubmiting}>
+          <div className="grid grid-cols-2 items-start gap-4">
+            {template.fields.map((field) => {
+              const error = errorFor(field);
 
-        <div className="mt-6">
-          <ErrorText alert className="mb-2">{submitError}</ErrorText>
+              return (
+                <div key={field.name} className={`flex flex-col items-center ${isFullWidth(field) ? "col-span-2" : ""}`}>
+                  <label htmlFor={idFor(field.name)} className="mb-1 block text-center">
+                    {field.label}
+                    {!field.required && <span className="text-sm text-muted-foreground"> (opcional)</span>}
+                  </label>
+                  {renderControl(field, error)}
+                  {field.multiline && (
+                    <p className="mt-1 text-center text-xs text-muted-foreground">
+                      Enter quebra a linha no cartaz. Sem quebras, o sistema ajusta sozinho.
+                    </p>
+                  )}
+                  <ErrorText id={errorIdFor(idFor(field.name))} className="mt-1">{error}</ErrorText>
+                  {field.type === "price" && !error && (
+                    <PriceHint
+                      id={hintIdFor(idFor(field.name))}
+                      value={values[field.name]}
+                      onUseSuggestion={(price) => setValue(field.name, price, { shouldValidate: true, shouldTouch: true })}
+                      className="text-center"
+                    />
+                  )}
+                  {field.greaterThan && !error && discount !== null && (
+                    <p className="mt-1 text-center text-sm text-muted-foreground">Desconto de {discount}%</p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
 
-          <SubmitPosterButton isSubmiting={isSubmiting} disabled={!!downloadUrl} />
-        </div>
+          <div className="mt-6">
+            <ErrorText alert className="mb-2">{submitError}</ErrorText>
+
+            <SubmitPosterButton isSubmiting={isSubmiting} disabled={!!downloadUrl} />
+          </div>
+        </LockedFields>
       </form>
 
       <DownloadResult downloadUrl={downloadUrl} message={successMessage} onReset={handleReset} />

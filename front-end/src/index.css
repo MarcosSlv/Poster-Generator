@@ -19,8 +19,14 @@
   --accent-foreground: rgb(0, 0, 0);
   --destructive: rgb(225, 29, 72);
   --destructive-foreground: rgb(255, 255, 255);
+  /* Texto de status (erro, sucesso, aviso): >= 4.5:1 sobre card, fundo e muted. */
+  --error: rgb(190, 18, 60);
+  --success: rgb(4, 120, 87);
+  --warning: rgb(194, 65, 12);
   --border: rgb(232, 232, 227);
   --input: rgb(244, 244, 240);
+  /* Borda de campo: >= 3:1 sobre --input (WCAG 1.4.11). */
+  --field-border: rgb(138, 138, 133);
   --ring: rgb(49, 120, 198);
   --chart-1: rgb(247, 223, 30);
   --chart-2: rgb(49, 120, 198);
@@ -74,8 +80,12 @@
   --accent-foreground: rgb(247, 223, 30);
   --destructive: rgb(153, 27, 27);
   --destructive-foreground: rgb(254, 242, 242);
+  --error: rgb(251, 113, 133);
+  --success: rgb(52, 211, 153);
+  --warning: rgb(251, 146, 60);
   --border: rgb(36, 36, 35);
   --input: rgb(28, 28, 27);
+  --field-border: rgb(110, 110, 106);
   --ring: rgb(49, 120, 198);
   --chart-1: rgb(247, 223, 30);
   --chart-2: rgb(49, 120, 198);
@@ -120,4 +130,27 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
   letter-spacing: var(--tracking-normal);
+}
+
+/* Painel de aba que acaba de aparecer: entra com um fade curto. */
+/* Campos travados enquanto os cartazes são gerados (LockedFields). */
+fieldset:disabled :is(input, select, textarea) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+.panel-enter[data-state="active"] {
+  animation: panel-enter 150ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-enter[data-state="active"] {
+    animation: none;
+  }
 }

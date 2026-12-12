@@ -1,14 +1,15 @@
 import PropTypes from "prop-types";
 
-function ErrorText({ children, alert = false, className = "" }) {
+function ErrorText({ id, children, alert = false, className = "" }) {
   if (!children) {
     return null;
   }
 
   return (
     <p
+      id={id}
       role={alert ? "alert" : undefined}
-      className={`text-center text-sm font-bold text-destructive ${className}`}
+      className={`text-center text-sm font-bold text-error ${className}`}
     >
       {children}
     </p>
@@ -16,6 +17,7 @@ function ErrorText({ children, alert = false, className = "" }) {
 }
 
 ErrorText.propTypes = {
+  id: PropTypes.string,
   children: PropTypes.node,
   alert: PropTypes.bool,
   className: PropTypes.string
