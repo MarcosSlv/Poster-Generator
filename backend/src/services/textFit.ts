@@ -1,12 +1,10 @@
-import * as fs from "fs";
-import path from "path";
 import * as fontkit from "@foliojs-fork/fontkit";
 
 import { TextRun } from "../templates/types";
+import { urbaneFontBuffer } from "../utils/fontFile";
 
 // Mede o texto com a mesma fonte e o mesmo motor que o pdfmake usa para desenhar.
-const fontPath = path.join(__dirname, "..", "utils", "fonts", "Urbane-Bold.ttf");
-const font = fontkit.create(fs.readFileSync(fontPath));
+const font = fontkit.create(urbaneFontBuffer);
 
 // Altura de uma linha no pdfmake (ascendente + descendente), em pontos.
 export const lineHeight = (fontSize: number): number =>

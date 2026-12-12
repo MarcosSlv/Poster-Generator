@@ -7,7 +7,9 @@
   "scripts": {
     "start": "node dist/server.js",
     "build": "tsc && copyfiles -u 2 \"src/utils/fonts/**/*\" dist/utils",
-    "dev": "ts-node-dev --respawn --transpile-only src/server.ts"
+    "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
+    "templates:export": "ts-node-transpile-only scripts/export-templates.ts",
+    "templates:check": "ts-node-transpile-only scripts/export-templates.ts --check"
   },
   "dependencies": {
     "@foliojs-fork/fontkit": "1.9.2",

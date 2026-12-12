@@ -2,7 +2,6 @@ import express, { NextFunction, Request, Response } from "express";
 import { router } from "./routes/index";
 
 import cors from "cors";
-import path from "path";
 import rateLimit from "express-rate-limit";
 
 const normalizeOrigin = (origin: string) => origin.trim().toLowerCase().replace(/\/+$/, "");
@@ -41,8 +40,6 @@ app.use(cors({
   credentials: false,
   maxAge: 86400,
 }));
-
-app.use("/pdfs", express.static(path.resolve(__dirname, "../pdfs")));
 
 app.use(express.json({ limit: "1mb" }));
 

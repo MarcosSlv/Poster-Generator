@@ -43,7 +43,6 @@ function DownloadResult({ downloadUrl, message, onReset, resetLabel = "Criar out
               <MdCheckCircle aria-hidden="true" className="shrink-0 text-xl" />
               {message}
             </p>
-            <p className="mt-1 text-center text-sm text-muted-foreground">O PDF fica disponível por 1 hora.</p>
 
             <div className="mx-auto mt-4 grid w-full max-w-sm grid-cols-2 gap-3">
               <Button
@@ -59,8 +58,7 @@ function DownloadResult({ downloadUrl, message, onReset, resetLabel = "Criar out
               />
               <a
                 href={downloadUrl}
-                target="_blank"
-                rel="noreferrer"
+                download="cartazes.pdf"
                 aria-label="Baixar cartazes em PDF"
                 className={`${BASE_CLASS} ${VARIANT_CLASS.primary} w-full`}
               >

@@ -1,17 +1,15 @@
 import api from "./api";
 
-export const posterService = {
-  generateSmallPoster: async (data) => {
-    const response = await api.post('/posters/small', data);
-    return response.data;
-  },
-
-  generateBigPoster: async (data) => {
-    const response = await api.post('/posters/big', data);
-    return response.data;
-  },
-  generateComboPoster: async (data) => {
-    const response = await api.post('/posters/combo', data);
-    return response.data;
-  }
+// As rotas de cartaz devolvem o próprio PDF (um Blob); erros vêm em JSON.
+const postForPdf = async (path, data) => {
+  const response = await api.post(path, data, { responseType: "blob" });
+  return response.data;
 };
+
+export const posterService = {
+  generateSmallPoster: (data) => postForPdf("/posters/small", data),
+  generateBigPoster: (data) => postForPdf("/posters/big", data),
+  generateComboPoster: (data) => postForPdf("/posters/combo", data)
+};
+
+export { postForPdf };

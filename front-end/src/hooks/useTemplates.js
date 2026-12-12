@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 
+import bundledTemplates from "../generated/templates.json";
 import { templateService } from "../services/templateService";
 import { getRequestErrorMessage } from "../services/requestError";
 
 const LOAD_ERROR = "Não foi possível carregar os modelos de cartaz.";
 
-// A lista de modelos muda só com um deploy novo: busca uma vez e guarda.
-let cached = null;
+// A lista vem junto com o site (gerada do backend com `yarn templates:export`):
+// as abas dos modelos abrem na hora, sem esperar o servidor. Em segundo plano, a
+// lista do servidor é conferida uma vez; se ele tiver novidade, ela substitui a do site.
+let cached = bundledTemplates;
+let refreshed = false;
 let pending = null;
-// Telas que usam a lista: quando uma nova tentativa dá certo, todas recebem os modelos.
+// Telas que usam a lista: quando a do servidor chega, todas recebem.
 const listeners = new Set();
 
 const loadTemplates = () => {
@@ -20,6 +24,7 @@ const loadTemplates = () => {
         }
 
         cached = data.templates;
+        refreshed = true;
         listeners.forEach((listener) => listener(cached));
         return cached;
       })
@@ -33,15 +38,13 @@ const loadTemplates = () => {
 };
 
 const useTemplates = () => {
-  const [templates, setTemplates] = useState(cached ?? []);
-  const [loading, setLoading] = useState(cached === null);
+  const [templates, setTemplates] = useState(cached);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const listener = (list) => {
       setTemplates(list);
-      setLoading(false);
       setError("");
     };
 
@@ -50,30 +53,18 @@ const useTemplates = () => {
   }, []);
 
   useEffect(() => {
-    if (cached) {
+    if (refreshed) {
       return;
     }
 
     let active = true;
 
-    setLoading(true);
-    setError("");
-
-    loadTemplates()
-      .then((list) => {
-        if (active) {
-          setTemplates(list);
-          setLoading(false);
-        }
-      })
-      .catch((requestError) => {
-        if (active) {
-          setError(requestError?.response?.status === 404
-            ? "Os modelos personalizados ainda não existem no servidor que este site está usando."
-            : getRequestErrorMessage(requestError, LOAD_ERROR));
-          setLoading(false);
-        }
-      });
+    loadTemplates().catch((requestError) => {
+      // Com a lista do site na tela, uma falha aqui não atrapalha ninguém.
+      if (active && cached.length === 0) {
+        setError(getRequestErrorMessage(requestError, LOAD_ERROR));
+      }
+    });
 
     return () => {
       active = false;
@@ -82,7 +73,7 @@ const useTemplates = () => {
 
   const retry = useCallback(() => setAttempt((current) => current + 1), []);
 
-  return { templates, loading, error, retry };
+  return { templates, loading: false, error, retry };
 };
 
 export default useTemplates;
