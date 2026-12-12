@@ -7,9 +7,10 @@ import path from "path";
 const FONT_FILE = "Urbane-Bold.ttf";
 
 // Rodando de dist/ (build) ou de src/ (dev), a fonte fica em ../utils/fonts.
-// Numa função da Vercel, o arquivo vai junto pelo includeFiles, a partir da raiz do backend.
+// Na Vercel, o nome escrito por extenso no primeiro caminho deixa o rastreamento
+// de arquivos incluir a fonte na função; os outros são a partir da raiz do backend.
 const CANDIDATES = [
-  path.join(__dirname, "fonts", FONT_FILE),
+  path.join(__dirname, "fonts", "Urbane-Bold.ttf"),
   path.join(process.cwd(), "src", "utils", "fonts", FONT_FILE),
   path.join(process.cwd(), "dist", "utils", "fonts", FONT_FILE)
 ];

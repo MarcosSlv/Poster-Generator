@@ -96,3 +96,6 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
     message: "Não foi possível processar a requisição."
   });
 });
+
+// A Vercel detecta o Express e usa este arquivo como função: ela exige o export padrão.
+export default app;
