@@ -1,4 +1,5 @@
 const DEFAULT_MESSAGE = "Erro ao criar cartaz. Por favor, tente novamente.";
+const RATE_LIMIT_MESSAGE = "Muitos pedidos em pouco tempo. Aguarde um minuto e tente novamente.";
 
 export const getRequestErrorMessage = (error, fallback = DEFAULT_MESSAGE) => {
   if (error?.code === "ECONNABORTED") {
@@ -7,6 +8,12 @@ export const getRequestErrorMessage = (error, fallback = DEFAULT_MESSAGE) => {
 
   if (error?.response?.data?.message) {
     return error.response.data.message;
+  }
+
+  // O limite do Firewall da Vercel responde 429 antes do servidor, num formato
+  // próprio ({ error: { message } }), sem a mensagem em português.
+  if (error?.response?.status === 429) {
+    return RATE_LIMIT_MESSAGE;
   }
 
   if (error?.response) {
