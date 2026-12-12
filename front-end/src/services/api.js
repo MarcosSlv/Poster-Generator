@@ -1,6 +1,7 @@
 import axios from 'axios';
 
-const DEFAULT_API_URL = 'https://poster-generator-nosy.onrender.com/api';
+// Backend de produção (projeto da Vercel), usado quando VITE_API_URL não vem no build.
+const DEFAULT_API_URL = 'https://poster-generator-37ch.vercel.app/api';
 
 // As rotas do backend ficam sob /api. A variável pode vir com ou sem esse
 // sufixo e com barra no fim: sem ele, todo pedido daria 404.

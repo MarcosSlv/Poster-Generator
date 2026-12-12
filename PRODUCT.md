@@ -41,11 +41,12 @@ Live"), the pre-printed sheet they go on, and offer lists pasted exactly as they
   with a model selector: automatic, Padrão, Combo or a custom model).
 - Models: Padrão (grande A4 / pequeno A5), Combo, and custom models defined in files under
   `backend/src/templates/`; the front end builds forms and spreadsheet templates from the API.
-- Generated PDFs are served for 1 hour, then deleted. Rate limits: 20 requests/min, 5/min on
-  the assistant.
+- Generated PDFs come back in the response and are never stored on the server. Rate limits:
+  20 requests/min, 5/min on the assistant (also enforced by a Vercel Firewall rule).
 - The assistant needs a Gemini API key on the server; without it, it answers 503 and the rest
   keeps working.
-- Back end on Render (may be slow on first request after idling), front end on Vercel.
+- Back end and front end are two Vercel projects; the back end runs as a serverless
+  function, with a short cold start after idling.
 - Interface language: Brazilian Portuguese. Poster typeface: Urbane Bold.
 - Poster layouts are measured to match the printed sheet; poster output is not part of the UI
   redesign scope unless asked.
