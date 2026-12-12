@@ -3,15 +3,16 @@ import { MdErrorOutline, MdWarningAmber } from "react-icons/md";
 
 import { posterCount } from "./sheetPreviewText";
 
-const LIST_LIMIT = 5;
+// Sem a tabela das linhas, os quadros listam mais casos antes do "e mais N".
+const LIST_LIMIT = 10;
 
 // Depois de "Medida:", a mensagem continua em minúscula: "Medida: use UN ou KG".
 const continued = (text) => text.charAt(0).toLowerCase() + text.slice(1);
 
 const lineCount = (count) => (count === 1 ? "1 linha com problema fica" : `${count} linhas com problema ficam`);
 
-// Linhas lidas da planilha, mostradas antes de gerar: o que vai ser impresso.
-// As linhas com problema aparecem marcadas e ficam de fora; as válidas viram cartaz.
+// Resumo da planilha lida, antes de gerar: quantos cartazes saem, as linhas com
+// problema (ficam de fora) e os preços a conferir. As linhas em si não são listadas.
 function SheetPreview({ lines, columns, loading = false }) {
   const labelFor = (field) => columns.find((column) => column.key === field)?.label ?? field;
 
@@ -83,65 +84,6 @@ function SheetPreview({ lines, columns, loading = false }) {
         </div>
       )}
 
-      <div className="max-h-64 overflow-auto rounded-lg border border-border">
-        <table className="w-full text-left text-sm">
-          <caption className="sr-only">Linhas lidas da planilha</caption>
-          <thead className="sticky top-0 bg-card text-muted-foreground">
-            <tr>
-              <th scope="col" className="whitespace-nowrap border-b border-border px-3 py-2 text-right font-semibold">Linha</th>
-              {columns.map((column) => (
-                <th
-                  key={column.key}
-                  scope="col"
-                  className={`whitespace-nowrap border-b border-border px-3 py-2 font-semibold ${column.numeric ? "text-right" : ""}`}
-                >
-                  {column.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {lines.map((line) => (
-              <tr key={line.line} className="border-b border-border last:border-0">
-                <th
-                  scope="row"
-                  className={`whitespace-nowrap px-3 py-2 text-right align-top font-normal tabular-nums ${line.valid ? "text-muted-foreground" : "font-semibold text-error"}`}
-                >
-                  {!line.valid && <MdErrorOutline aria-hidden="true" className="mr-1 inline align-[-2px]" />}
-                  {line.line}
-                  {!line.valid && <span className="sr-only">, fica de fora</span>}
-                </th>
-                {columns.map((column, columnIndex) => {
-                  const problem = line.problems[column.key];
-                  const suggestion = line.warnings[column.key];
-                  const value = String(line.values[column.key] ?? "");
-                  let tone = "";
-
-                  if (problem) {
-                    tone = "font-semibold text-error";
-                  } else if (suggestion) {
-                    tone = "font-semibold text-warning";
-                  }
-
-                  return (
-                    <td
-                      key={column.key}
-                      // Só a primeira coluna (o produto) quebra linha; preço e medida ficam inteiros.
-                      className={`px-3 py-2 align-top ${columnIndex === 0 ? "break-words" : "whitespace-nowrap"} ${column.numeric ? "text-right tabular-nums" : ""} ${tone}`}
-                    >
-                      {problem && <MdErrorOutline aria-hidden="true" className="mr-1 inline align-[-2px]" />}
-                      {!problem && suggestion && <MdWarningAmber aria-hidden="true" className="mr-1 inline align-[-2px]" />}
-                      {value || "—"}
-                      {problem && <span className="sr-only"> ({problem})</span>}
-                      {!problem && suggestion && <span className="sr-only"> (confira: era {suggestion}?)</span>}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
     </div>
   );
 }
