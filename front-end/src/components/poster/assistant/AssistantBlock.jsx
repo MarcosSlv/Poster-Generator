@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { MdCheck, MdContentCopy, MdDeleteOutline, MdDownload, MdWarningAmber } from "react-icons/md";
+import { MdCheck, MdContentCopy, MdDeleteOutline, MdDownload, MdEdit, MdExpandLess, MdWarningAmber } from "react-icons/md";
 
 import useSessionState from "../../../hooks/useSessionState";
 import usePosterGeneration from "../../../hooks/usePosterGeneration";
@@ -106,8 +106,9 @@ const initialRows = (fields, linhas) =>
     return row;
   });
 
-// Um bloco do resultado do assistente: as linhas de um modelo, editáveis,
-// e a criação dos cartazes direto daqui.
+// Um bloco do resultado do assistente: o resumo das linhas de um modelo e a
+// criação dos cartazes direto daqui. A lista editável fica recolhida em "Revisar"
+// (aberta de início só quando alguma linha precisa de correção).
 // storageKey: onde as edições do bloco ficam guardadas na sessão (voltam ao recarregar).
 function AssistantBlock({ block, linhas, fixos = {}, onWorkChange, storageKey }) {
   const uid = useId();
@@ -147,6 +148,7 @@ function AssistantBlock({ block, linhas, fixos = {}, onWorkChange, storageKey })
   const [mainField, ...otherFields] = block.fields;
   const problems = rows.map((row) => rowProblems(block.fields, row));
   const problemCount = problems.reduce((total, rowProblem) => total + Object.keys(rowProblem).length, 0);
+  const [reviewOpen, setReviewOpen] = useState(problemCount > 0);
 
   // Linhas para a API e para a planilha, sem a chave interna da lista.
   const preparedRows = () => rows.map((row) => {
@@ -189,6 +191,7 @@ function AssistantBlock({ block, linhas, fixos = {}, onWorkChange, storageKey })
   };
 
   const titleId = `${uid}-titulo`;
+  const listId = `${uid}-lista`;
   const cellId = (row, field) => `${uid}-${row._key}-${field.name}`;
   return (
     <section aria-labelledby={titleId} className="rounded-lg border border-border">
@@ -215,14 +218,14 @@ function AssistantBlock({ block, linhas, fixos = {}, onWorkChange, storageKey })
             downloadUrl={downloadUrl}
             message={successMessage}
             onReset={clearResult}
-            resetLabel="Voltar à tabela"
+            resetLabel="Voltar"
           />
         </div>
       ) : (
         <form onSubmit={handleSubmit} noValidate>
           <LockedFields locked={isSubmiting}>
-            {rows.length > 0 ? (
-              <ul className="divide-y divide-border">
+            {reviewOpen && (rows.length > 0 ? (
+              <ul id={listId} className="divide-y divide-border border-b border-border">
                 {rows.map((row, index) => (
                   <li key={row._key} className="space-y-2 px-3 py-3">
                     <div className="flex items-start gap-2">
@@ -265,18 +268,18 @@ function AssistantBlock({ block, linhas, fixos = {}, onWorkChange, storageKey })
                 ))}
               </ul>
             ) : (
-              <p className="px-3 py-4 text-center text-sm text-muted-foreground">
+              <p id={listId} className="border-b border-border px-3 py-4 text-center text-sm text-muted-foreground">
                 Todas as linhas foram removidas. Formate a lista de novo para recomeçar.
               </p>
-            )}
+            ))}
 
-            <div className="border-t border-border px-3 pb-4 pt-1">
+            <div className="px-3 pb-4 pt-1">
               {block.hasSize && <SwitchPosterSize value={size} handleSizeChange={setSize} />}
 
               <div className={block.hasSize ? "" : "mt-4"}>
                 {problemCount > 0 && (
                   <p className="mb-2 text-center text-sm font-semibold text-error">
-                    {plural(problemCount, "Corrija o campo marcado", `Corrija os ${problemCount} campos marcados`)} antes de criar.
+                    {plural(problemCount, "Corrija o campo marcado", `Corrija os ${problemCount} campos marcados`)} na lista antes de criar.
                   </p>
                 )}
 
@@ -289,33 +292,53 @@ function AssistantBlock({ block, linhas, fixos = {}, onWorkChange, storageKey })
                 />
               </div>
 
-              {rows.length > 0 && (
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                  <span className="text-sm text-muted-foreground">Prefere a planilha?</span>
-                  <button
-                    type="button"
-                    onClick={() => downloadSheet(preparedRows(), block.layout, block.fileName)}
-                    aria-label={`Baixar planilha ${block.titulo} com ${posterCount(rows.length)}`}
-                    className={SECONDARY_ACTION_CLASS}
-                  >
-                    <MdDownload aria-hidden="true" className="mr-1 text-lg" />
-                    Planilha
-                  </button>
-                  <button type="button" onClick={handleCopy} className={SECONDARY_ACTION_CLASS}>
-                    {copied ? (
-                      <>
-                        <MdCheck aria-hidden="true" className="mr-1 text-lg text-success" />
-                        Copiado!
-                      </>
-                    ) : (
-                      <>
-                        <MdContentCopy aria-hidden="true" className="mr-1 text-lg" />
-                        Copiar
-                      </>
-                    )}
-                  </button>
-                </div>
-              )}
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                {rows.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => downloadSheet(preparedRows(), block.layout, block.fileName)}
+                      aria-label={`Baixar planilha ${block.titulo} com ${posterCount(rows.length)}`}
+                      className={SECONDARY_ACTION_CLASS}
+                    >
+                      <MdDownload aria-hidden="true" className="mr-1 text-lg" />
+                      Planilha
+                    </button>
+                    <button type="button" onClick={handleCopy} className={SECONDARY_ACTION_CLASS}>
+                      {copied ? (
+                        <>
+                          <MdCheck aria-hidden="true" className="mr-1 text-lg text-success" />
+                          Copiado!
+                        </>
+                      ) : (
+                        <>
+                          <MdContentCopy aria-hidden="true" className="mr-1 text-lg" />
+                          Copiar
+                        </>
+                      )}
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setReviewOpen((open) => !open)}
+                  aria-expanded={reviewOpen}
+                  aria-controls={listId}
+                  className={SECONDARY_ACTION_CLASS}
+                >
+                  {reviewOpen ? (
+                    <>
+                      <MdExpandLess aria-hidden="true" className="mr-1 text-lg" />
+                      Esconder lista
+                    </>
+                  ) : (
+                    <>
+                      <MdEdit aria-hidden="true" className="mr-1 text-lg" />
+                      Revisar
+                    </>
+                  )}
+                </button>
+              </div>
               <ErrorText className="mt-2">{copyError}</ErrorText>
             </div>
           </LockedFields>
