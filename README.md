@@ -36,7 +36,6 @@ do processo manual.
 
 ```
 backend/          API Express que monta os PDFs (local ou como função da Vercel)
-  api/            entrada da função serverless (vercel.json manda tudo para ela)
   scripts/        export da lista de modelos para o front
   src/
     controllers/  validação do payload e resposta HTTP
@@ -206,6 +205,6 @@ O front e o backend são dois projetos na Vercel, ligados ao mesmo repositório.
 | Front | `front-end` | `VITE_API_URL` = URL do projeto do backend + `/api` |
 | Backend | `backend` | `GEMINI_API_KEY`, `GEMINI_MODEL` (opcional), `CORS_ORIGIN` = URL do front |
 
-No backend, o `vercel.json` manda todas as rotas para `api/index.ts`, que é o mesmo app
-Express de `src/server.ts`, e leva a fonte para dentro da função (`includeFiles`). A fonte
+No backend, a Vercel detecta o Express e usa o export padrão de `src/app.ts` como função,
+sem configuração própria; a fonte entra na função pelo caminho escrito em `src/utils/fontFile.ts`. A fonte
 Urbane fica só no servidor: o site nunca a serve, e cada PDF leva apenas as letras usadas.
