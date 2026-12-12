@@ -2,7 +2,6 @@ import express, { NextFunction, Request, Response } from "express";
 import { router } from "./routes/index";
 
 import cors from "cors";
-import path from "path";
 import rateLimit from "express-rate-limit";
 
 const normalizeOrigin = (origin: string) => origin.trim().toLowerCase().replace(/\/+$/, "");
@@ -20,7 +19,7 @@ class CorsError extends Error {
   }
 }
 
-export const app = express();
+const app = express();
 
 app.set("trust proxy", 1);
 
@@ -41,8 +40,6 @@ app.use(cors({
   credentials: false,
   maxAge: 86400,
 }));
-
-app.use("/pdfs", express.static(path.resolve(__dirname, "../pdfs")));
 
 app.use(express.json({ limit: "1mb" }));
 
@@ -99,3 +96,7 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
     message: "Não foi possível processar a requisição."
   });
 });
+
+// A Vercel detecta o Express e carrega este arquivo com import(): de um módulo
+// CommonJS, o export padrão é o próprio module.exports, que precisa ser o app.
+export = app;

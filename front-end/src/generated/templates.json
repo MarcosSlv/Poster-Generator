@@ -1,0 +1,170 @@
+[
+  {
+    "id": "oferta-live",
+    "label": "Oferta da Live",
+    "description": "Chamada no topo, produto à direita, preço DE e POR com o percentual de economia e rodapé.",
+    "example": [
+      {
+        "chamada": "OFERTA DA LIVE!",
+        "produto": "SABÃO EM PÓ 1,4KG CX. TODO CICLO OMO",
+        "precoDe": "27,99",
+        "preco": "16,99",
+        "medida": "UN",
+        "limite": "",
+        "rodape": "SOMENTE HOJE!"
+      },
+      {
+        "chamada": "OFERTA DA LIVE!",
+        "produto": "DETERGENTE 500ML YPÊ",
+        "precoDe": "3,49",
+        "preco": "2,19",
+        "medida": "UN",
+        "limite": "",
+        "rodape": "SOMENTE HOJE!"
+      },
+      {
+        "chamada": "OFERTA DA LIVE!",
+        "produto": "HIDRATANTE 400ML NIVEA",
+        "precoDe": "22,99",
+        "preco": "15,99",
+        "medida": "UN",
+        "limite": "",
+        "rodape": "SOMENTE HOJE!"
+      }
+    ],
+    "assistant": true,
+    "fields": [
+      {
+        "name": "chamada",
+        "label": "Chamada",
+        "column": "Chamada",
+        "type": "text",
+        "shared": true,
+        "default": "OFERTA DA LIVE!",
+        "placeholder": "OFERTA DA LIVE!"
+      },
+      {
+        "name": "produto",
+        "label": "Produto",
+        "column": "Produto",
+        "type": "text",
+        "required": true,
+        "multiline": true,
+        "placeholder": "SABÃO EM PÓ 1,4KG CX. TODO CICLO OMO"
+      },
+      {
+        "name": "precoDe",
+        "label": "Preço de",
+        "column": "PrecoDe",
+        "type": "price",
+        "required": true,
+        "greaterThan": "preco",
+        "placeholder": "27,99"
+      },
+      {
+        "name": "preco",
+        "label": "Preço por",
+        "column": "Preco",
+        "type": "price",
+        "required": true,
+        "placeholder": "16,99"
+      },
+      {
+        "name": "medida",
+        "label": "Medida",
+        "column": "Medida",
+        "type": "measure",
+        "required": true
+      },
+      {
+        "name": "limite",
+        "label": "Limite",
+        "column": "Limite",
+        "type": "text",
+        "layout": "half",
+        "placeholder": "05 UN."
+      },
+      {
+        "name": "rodape",
+        "label": "Rodapé",
+        "column": "Rodape",
+        "type": "text",
+        "shared": true,
+        "default": "SOMENTE HOJE!",
+        "placeholder": "SOMENTE HOJE!"
+      }
+    ]
+  },
+  {
+    "id": "dia-c",
+    "label": "Dia C",
+    "description": "Chamada \"DIA C!\" no topo, produto e preço grande, como o cartaz grande padrão.",
+    "example": [
+      {
+        "chamada": "DIA C!",
+        "produto": "FRANGO A PASSARINHO 1KG SEARA",
+        "preco": "9,99",
+        "medida": "UN",
+        "limite": ""
+      },
+      {
+        "chamada": "DIA C!",
+        "produto": "SALSICHA HOT DOG COPACOL",
+        "preco": "7,99",
+        "medida": "KG",
+        "limite": ""
+      },
+      {
+        "chamada": "DIA C!",
+        "produto": "LEITE EM PÓ 380G INTEGRAL INSTA. LATA NINHO",
+        "preco": "17,69",
+        "medida": "UN",
+        "limite": ""
+      }
+    ],
+    "assistant": true,
+    "fields": [
+      {
+        "name": "chamada",
+        "label": "Chamada",
+        "column": "Chamada",
+        "type": "text",
+        "shared": true,
+        "default": "DIA C!",
+        "placeholder": "DIA C!"
+      },
+      {
+        "name": "produto",
+        "label": "Produto",
+        "column": "Produto",
+        "type": "text",
+        "required": true,
+        "multiline": true,
+        "placeholder": "FRANGO A PASSARINHO 1KG SEARA"
+      },
+      {
+        "name": "preco",
+        "label": "Preço",
+        "column": "Preco",
+        "type": "price",
+        "required": true,
+        "placeholder": "9,99"
+      },
+      {
+        "name": "medida",
+        "label": "Medida",
+        "column": "Medida",
+        "type": "measure",
+        "required": true
+      },
+      {
+        "name": "limite",
+        "label": "Limite",
+        "column": "Limite",
+        "type": "text",
+        "layout": "half",
+        "placeholder": "05 UN."
+      }
+    ]
+  }
+]

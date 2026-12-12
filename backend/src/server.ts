@@ -1,10 +1,7 @@
 import "dotenv/config";
-import { app } from "./app";
-import { startPdfCleanup } from "./utils/cleanupPdfs";
+import app from "./app";
 
 const PORT = process.env.PORT || 3333;
-
-startPdfCleanup();
 
 app.listen(PORT, () => {
   console.log(`Back-end is running on ${PORT}`);

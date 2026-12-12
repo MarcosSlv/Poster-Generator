@@ -1,7 +1,7 @@
 import { Content, TDocumentDefinitions } from "pdfmake/interfaces";
 
 import { PosterTemplate, TemplateElement, TemplateRow, TextRun } from "../templates/types";
-import { writePdf } from "./GeneratePostersService";
+import { renderPdf } from "./GeneratePostersService";
 import { fitFontSize, fitRunsScale, fitsAtSize, runsFit } from "./textFit";
 
 const A4_WIDTH = 595.28;
@@ -106,6 +106,5 @@ export const buildTemplateDocument = (template: PosterTemplate, rows: TemplateRo
 
 export const generateTemplatePosters = (
   template: PosterTemplate,
-  rows: TemplateRow[],
-  outputFilePath: string
-): Promise<void> => writePdf(buildTemplateDocument(template, rows), outputFilePath);
+  rows: TemplateRow[]
+): Promise<Buffer> => renderPdf(buildTemplateDocument(template, rows));

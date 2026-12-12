@@ -1,10 +1,8 @@
 import pdfMake from "pdfmake/build/pdfmake";
 import { TDocumentDefinitions, Content } from "pdfmake/interfaces";
-import * as fs from "fs";
-import { promises as fsPromises } from "fs";
-import path from "path";
 
 import { posterContent, comboPosterContent } from "../types/posterContent";
+import { URBANE_FONT_NAME, urbaneFontBuffer } from "../utils/fontFile";
 import { asPrice, asText, comboUnitPrice, formatText } from "./posterText";
 import {
   BIG_POSTER,
@@ -17,16 +15,13 @@ import {
   TextSpec
 } from "./posterLayout";
 
-const urbaneFontPath = path.join(__dirname, "..", "utils", "fonts", "Urbane-Bold.ttf");
-const urbaneFont = fs.readFileSync(urbaneFontPath).toString("base64");
-
 pdfMake.vfs = {
-  "Urbane-Bold.ttf": urbaneFont,
+  [URBANE_FONT_NAME]: urbaneFontBuffer.toString("base64"),
 };
 
 pdfMake.fonts = {
   Urbane: {
-    bold: "Urbane-Bold.ttf",
+    bold: URBANE_FONT_NAME,
   },
 };
 
@@ -157,9 +152,8 @@ const POSTER_BUILDERS: Record<string, (rows: never[]) => TDocumentDefinitions> =
 
 export const generatePosterService = async (
   data: posterContent[] | comboPosterContent[],
-  outputFilePath: string,
   tamanho: string
-): Promise<void> => {
+): Promise<Buffer> => {
   const validRows = data.filter(
     (row) => asText(row.produto).trim() !== ""
       && ('preco' in row ? asText(row.preco).trim() !== "" : true)
@@ -167,22 +161,18 @@ export const generatePosterService = async (
 
   const build = POSTER_BUILDERS[tamanho] ?? POSTER_BUILDERS["cartaz-grande"];
 
-  return writePdf(build(validRows as never[]), outputFilePath);
+  return renderPdf(build(validRows as never[]));
 };
 
-// Gera o PDF com a fonte Urbane já registrada e grava no caminho informado.
-export const writePdf = (docDefinition: TDocumentDefinitions, outputFilePath: string): Promise<void> => {
+// Gera o PDF com a fonte Urbane já registrada e devolve os bytes.
+export const renderPdf = (docDefinition: TDocumentDefinitions): Promise<Buffer> => {
   const pdfDocGenerator = pdfMake.createPdf(docDefinition);
 
-  return new Promise<void>((resolve, reject) => {
-    pdfDocGenerator.getBuffer(async (buffer) => {
-      try {
-        await fsPromises.writeFile(outputFilePath, new Uint8Array(buffer));
-        resolve();
-      } catch (err) {
-        console.error("Erro ao gravar o PDF:", err);
-        reject(err);
-      }
-    });
+  return new Promise<Buffer>((resolve, reject) => {
+    try {
+      pdfDocGenerator.getBuffer((buffer) => resolve(Buffer.from(buffer)));
+    } catch (err) {
+      reject(err);
+    }
   });
 };

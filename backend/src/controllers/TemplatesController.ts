@@ -4,7 +4,7 @@ import { getTemplate, listTemplates } from "../templates";
 import { toPublicTemplate } from "../templates/types";
 import { generateTemplatePosters } from "../services/templateRenderer";
 import { validateTemplateRows } from "../services/templateValidation";
-import { buildPdfPath } from "./PostersController";
+import { sendPdf } from "../utils/sendPdf";
 
 export const listPosterTemplates = (_req: Request, res: Response) =>
   res.status(200).json({
@@ -32,15 +32,9 @@ export const generateCustomPoster = async (req: Request, res: Response) => {
   }
 
   try {
-    const { pdfFileName, pdfFilePath } = buildPdfPath();
+    const pdf = await generateTemplatePosters(template, validation.rows);
 
-    await generateTemplatePosters(template, validation.rows, pdfFilePath);
-
-    return res.status(200).json({
-      status: "Success",
-      message: "Cartazes criados com sucesso!",
-      download: `${req.protocol}://${req.get("host")}/pdfs/${pdfFileName}`
-    });
+    return sendPdf(res, pdf);
   } catch (e) {
     console.error(`Erro ao gerar cartaz ${template.id}:`, e);
 
