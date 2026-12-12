@@ -19,7 +19,7 @@ class CorsError extends Error {
   }
 }
 
-export const app = express();
+const app = express();
 
 app.set("trust proxy", 1);
 
@@ -97,5 +97,6 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   });
 });
 
-// A Vercel detecta o Express e usa este arquivo como função: ela exige o export padrão.
-export default app;
+// A Vercel detecta o Express e carrega este arquivo com import(): de um módulo
+// CommonJS, o export padrão é o próprio module.exports, que precisa ser o app.
+export = app;
