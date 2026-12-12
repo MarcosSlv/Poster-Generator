@@ -7,6 +7,32 @@ export const MEASURES = ["UN", "KG"];
 export const isFullWidth = (field) =>
   (field.layout ?? (field.type === "text" ? "full" : "half")) === "full";
 
+// Colunas de cada campo numa grade de 6. Campos curtos seguidos dividem a linha:
+// de três em três quando são múltiplos de três (preço, medida e limite, como no
+// cartaz padrão), senão de dois em dois.
+export const fieldColumns = (fields) => {
+  const columns = {};
+  let run = [];
+
+  const closeRun = () => {
+    const span = run.length % 3 === 0 ? "col-span-2" : "col-span-3";
+    run.forEach((name) => { columns[name] = span; });
+    run = [];
+  };
+
+  fields.forEach((field) => {
+    if (isFullWidth(field)) {
+      closeRun();
+      columns[field.name] = "col-span-6";
+    } else {
+      run.push(field.name);
+    }
+  });
+  closeRun();
+
+  return columns;
+};
+
 export const defaultValues = (template) =>
   Object.fromEntries(template.fields.map((field) => [
     field.name,
