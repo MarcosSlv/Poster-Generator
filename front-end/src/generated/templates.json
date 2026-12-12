@@ -94,5 +94,77 @@
         "placeholder": "SOMENTE HOJE!"
       }
     ]
+  },
+  {
+    "id": "dia-c",
+    "label": "Dia C",
+    "description": "Chamada \"DIA C!\" no topo, produto e preço grande, como o cartaz grande padrão.",
+    "example": [
+      {
+        "chamada": "DIA C!",
+        "produto": "FRANGO A PASSARINHO 1KG SEARA",
+        "preco": "9,99",
+        "medida": "UN",
+        "limite": ""
+      },
+      {
+        "chamada": "DIA C!",
+        "produto": "SALSICHA HOT DOG COPACOL",
+        "preco": "7,99",
+        "medida": "KG",
+        "limite": ""
+      },
+      {
+        "chamada": "DIA C!",
+        "produto": "LEITE EM PÓ 380G INTEGRAL INSTA. LATA NINHO",
+        "preco": "17,69",
+        "medida": "UN",
+        "limite": ""
+      }
+    ],
+    "assistant": true,
+    "fields": [
+      {
+        "name": "chamada",
+        "label": "Chamada",
+        "column": "Chamada",
+        "type": "text",
+        "shared": true,
+        "default": "DIA C!",
+        "placeholder": "DIA C!"
+      },
+      {
+        "name": "produto",
+        "label": "Produto",
+        "column": "Produto",
+        "type": "text",
+        "required": true,
+        "multiline": true,
+        "placeholder": "FRANGO A PASSARINHO 1KG SEARA"
+      },
+      {
+        "name": "preco",
+        "label": "Preço",
+        "column": "Preco",
+        "type": "price",
+        "required": true,
+        "placeholder": "9,99"
+      },
+      {
+        "name": "medida",
+        "label": "Medida",
+        "column": "Medida",
+        "type": "measure",
+        "required": true
+      },
+      {
+        "name": "limite",
+        "label": "Limite",
+        "column": "Limite",
+        "type": "text",
+        "layout": "half",
+        "placeholder": "05 UN."
+      }
+    ]
   }
 ]

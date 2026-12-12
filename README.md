@@ -12,8 +12,9 @@ do processo manual.
 - **Cartaz combo** — oferta do tipo "N unidades por R$ 10,00".
 - **Modelos personalizados** — aba "Personalizado", com modelos definidos em arquivo no
   back-end. O primeiro é a **Oferta da Live**: chamada no topo, produto à direita, preço
-  `DE`/`POR`, percentual de economia calculado sozinho e rodapé. Funciona no formulário,
-  na planilha (com modelo `.xlsx` gerado na hora) e no assistente.
+  `DE`/`POR`, percentual de economia calculado sozinho e rodapé. O **Dia C** é o cartaz
+  grande padrão com a chamada "DIA C!" no topo. Funcionam no formulário, na planilha
+  (com modelo `.xlsx` gerado na hora) e no assistente.
 - **Entrada individual** — formulário para um cartaz de cada vez.
 - **Importação de planilha** — `.xlsx`/`.xls` para gerar vários cartazes de uma vez
   (até 200 por envio), com validação de cabeçalhos e de linhas incompletas.
@@ -120,7 +121,8 @@ Recebem `POST` com corpo `{ "sheet": [...] }` e devolvem o próprio PDF
 front já traz uma cópia dessa lista (`front-end/src/generated/templates.json`), para as
 abas abrirem sem esperar o servidor, e confere a rota em segundo plano. Na Oferta da Live
 (`oferta-live`) os campos são `produto`, `precoDe`, `preco` e `medida`, mais os opcionais
-`limite`, `chamada` e `rodape` (os dois últimos com texto padrão quando ausentes).
+`limite`, `chamada` e `rodape` (os dois últimos com texto padrão quando ausentes). No Dia C
+(`dia-c`) são `produto`, `preco` e `medida`, mais os opcionais `limite` e `chamada`.
 
 ### Assistente
 
@@ -151,6 +153,7 @@ minúsculas ou espaços em volta.
 | Padrão | `Produto`, `Medida`, `Preco`, `Limite` (opcional) |
 | Combo | `Produto`, `Medida`, `Comboqtd` (uma coluna `Combovlr` antiga é ignorada) |
 | Oferta da Live | `Chamada`, `Produto`, `PrecoDe`, `Preco`, `Medida`, `Limite`, `Rodape` (`Chamada`, `Limite` e `Rodape` opcionais) |
+| Dia C | `Chamada`, `Produto`, `Preco`, `Medida`, `Limite` (`Chamada` e `Limite` opcionais) |
 
 `Medida` é `UN` ou `KG` — a gramatura do produto fica no nome, não nesta coluna. `Preco` leva
 só o número (`13,99`), sem `R$`. No combo (10zão) o cartaz é sempre R$ 10,00: o preço de cada
