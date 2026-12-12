@@ -1,0 +1,10 @@
+{
+  // A Vercel compila esta pasta com o tsconfig mais próximo. O da raiz limita
+  // rootDir a src/, e api/index.ts fica fora dela (erro TS6059).
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true
+  },
+  "include": ["./**/*.ts", "../src/types/**/*.d.ts"]
+}
