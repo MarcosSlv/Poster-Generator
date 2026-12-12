@@ -1,6 +1,11 @@
 const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
 const DEFAULT_MODEL = "gemini-flash-lite-latest";
 const REQUEST_TIMEOUT_MS = 60000;
+// Sobrecarga do Google (503 "high demand") costuma passar em segundos: tenta de novo
+// antes de desistir. Esperas entre as tentativas, em milissegundos.
+const RETRY_DELAYS_MS = [1500, 4000];
+const TRANSIENT_STATUS = new Set([500, 503]);
+const OVERLOADED_MESSAGE = "O assistente do Google está sobrecarregado agora. Tente de novo em alguns instantes.";
 const MAX_OUTPUT_TOKENS = 16384;
 
 export class GeminiNotConfiguredError extends Error {
@@ -64,36 +69,20 @@ const extractText = (payload: GeminiResponse): string => {
   return text;
 };
 
-export const generateJson = async <T>({ systemInstruction, userText, responseSchema }: GenerateJsonParams): Promise<T> => {
-  const key = apiKey();
-
-  if (key === "") {
-    throw new GeminiNotConfiguredError();
-  }
-
+// Um pedido ao Gemini, com o tempo máximo de resposta.
+const requestOnce = async (key: string, body: string): Promise<Response> => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  let response: Response;
-
   try {
-    response = await fetch(`${ENDPOINT}/${model()}:generateContent`, {
+    return await fetch(`${ENDPOINT}/${model()}:generateContent`, {
       method: "POST",
       signal: controller.signal,
       headers: {
         "Content-Type": "application/json",
         "x-goog-api-key": key
       },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents: [{ role: "user", parts: [{ text: userText }] }],
-        generationConfig: {
-          temperature: 0,
-          maxOutputTokens: MAX_OUTPUT_TOKENS,
-          responseMimeType: "application/json",
-          responseSchema
-        }
-      })
+      body
     });
   } catch (e) {
     if (e instanceof Error && e.name === "AbortError") {
@@ -104,6 +93,38 @@ export const generateJson = async <T>({ systemInstruction, userText, responseSch
   } finally {
     clearTimeout(timer);
   }
+};
+
+export const generateJson = async <T>({ systemInstruction, userText, responseSchema }: GenerateJsonParams): Promise<T> => {
+  const key = apiKey();
+
+  if (key === "") {
+    throw new GeminiNotConfiguredError();
+  }
+
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: systemInstruction }] },
+    contents: [{ role: "user", parts: [{ text: userText }] }],
+    generationConfig: {
+      temperature: 0,
+      maxOutputTokens: MAX_OUTPUT_TOKENS,
+      responseMimeType: "application/json",
+      responseSchema
+    }
+  });
+
+  let response = await requestOnce(key, body);
+
+  for (const delay of RETRY_DELAYS_MS) {
+    if (!TRANSIENT_STATUS.has(response.status)) {
+      break;
+    }
+
+    console.warn("Gemini respondeu", response.status, `; nova tentativa em ${delay}ms`);
+    await response.text().catch(() => "");
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    response = await requestOnce(key, body);
+  }
 
   if (response.status === 429) {
     throw new GeminiRateLimitError();
@@ -112,7 +133,7 @@ export const generateJson = async <T>({ systemInstruction, userText, responseSch
   if (!response.ok) {
     console.error("Gemini respondeu", response.status, await response.text().catch(() => ""));
 
-    throw new GeminiRequestError("O assistente respondeu com erro.");
+    throw new GeminiRequestError(TRANSIENT_STATUS.has(response.status) ? OVERLOADED_MESSAGE : "O assistente respondeu com erro.");
   }
 
   const text = extractText((await response.json()) as GeminiResponse);
