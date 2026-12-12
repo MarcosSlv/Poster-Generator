@@ -12,7 +12,7 @@ import ErrorText from "../../ui/ErrorText";
 import LockedFields from "../../ui/LockedFields";
 import DownloadResult from "../DownloadResult";
 import SubmitPosterButton from "../SubmitPosterButton";
-import { MEASURES, comparisonProblem, defaultValues, discountPercent, isFullWidth, preparedTemplateRow, validationFor } from "./templateFields";
+import { MEASURES, comparisonProblem, defaultValues, discountPercent, fieldColumns, preparedTemplateRow, validationFor } from "./templateFields";
 import { templateShape } from "./templateShape";
 
 const CONTROL_CLASS = "w-full rounded-lg border border-field bg-input px-4 py-2 text-foreground outline-none transition placeholder:text-muted-foreground hover:border-foreground focus:border-ring focus:ring-1 focus:ring-ring";
@@ -30,6 +30,7 @@ function TemplateSingleForm({ template }) {
 
   const values = watch();
   const discount = discountPercent(template.fields, values);
+  const columns = fieldColumns(template.fields);
 
   useEffect(() => {
     const subscription = watch(() => clearResult());
@@ -97,40 +98,47 @@ function TemplateSingleForm({ template }) {
     <div className="space-y-4 text-card-foreground">
       <form onSubmit={handleSubmit(onSubmit)}>
         <LockedFields locked={isSubmiting}>
-          <div className="grid grid-cols-2 items-start gap-4">
+          {/* Cada campo ocupa três linhas da grade (rótulo, campo, mensagens): numa
+              linha de campos curtos, eles ficam alinhados mesmo quando um rótulo quebra. */}
+          <div className="grid grid-cols-6 gap-x-3">
             {template.fields.map((field) => {
               const error = errorFor(field);
 
               return (
-                <div key={field.name} className={`flex flex-col items-center ${isFullWidth(field) ? "col-span-2" : ""}`}>
+                <div
+                  key={field.name}
+                  className={`${columns[field.name]} row-span-3 grid min-w-0 grid-rows-subgrid justify-items-center [&>label]:self-end`}
+                >
                   <label htmlFor={idFor(field.name)} className="mb-1 block text-center">
                     {field.label}
                     {!field.required && <span className="text-sm text-muted-foreground"> (opcional)</span>}
                   </label>
                   {renderControl(field, error)}
-                  {field.multiline && (
-                    <p className="mt-1 text-center text-xs text-muted-foreground">
-                      Enter quebra a linha no cartaz. Sem quebras, o sistema ajusta sozinho.
-                    </p>
-                  )}
-                  <ErrorText id={errorIdFor(idFor(field.name))} className="mt-1">{error}</ErrorText>
-                  {field.type === "price" && !error && (
-                    <PriceHint
-                      id={hintIdFor(idFor(field.name))}
-                      value={values[field.name]}
-                      onUseSuggestion={(price) => setValue(field.name, price, { shouldValidate: true, shouldTouch: true })}
-                      className="text-center"
-                    />
-                  )}
-                  {field.greaterThan && !error && discount !== null && (
-                    <p className="mt-1 text-center text-sm text-muted-foreground">Desconto de {discount}%</p>
-                  )}
+                  <div className="w-full pb-4">
+                    {field.multiline && (
+                      <p className="mt-1 text-center text-xs text-muted-foreground">
+                        Enter quebra a linha no cartaz. Sem quebras, o sistema ajusta sozinho.
+                      </p>
+                    )}
+                    <ErrorText id={errorIdFor(idFor(field.name))} className="mt-1">{error}</ErrorText>
+                    {field.type === "price" && !error && (
+                      <PriceHint
+                        id={hintIdFor(idFor(field.name))}
+                        value={values[field.name]}
+                        onUseSuggestion={(price) => setValue(field.name, price, { shouldValidate: true, shouldTouch: true })}
+                        className="text-center"
+                      />
+                    )}
+                    {field.greaterThan && !error && discount !== null && (
+                      <p className="mt-1 text-center text-sm text-muted-foreground">Desconto de {discount}%</p>
+                    )}
+                  </div>
                 </div>
               );
             })}
           </div>
 
-          <div className="mt-6">
+          <div className="mt-2">
             <ErrorText alert className="mb-2">{submitError}</ErrorText>
 
             <SubmitPosterButton isSubmiting={isSubmiting} disabled={!!downloadUrl} />
