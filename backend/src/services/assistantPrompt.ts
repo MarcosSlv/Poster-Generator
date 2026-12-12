@@ -6,7 +6,9 @@ Devolva as linhas na ordem em que as ofertas aparecem, sem inventar nada. Cada o
 
 const OFFER_KIND_RULES = `TIPO DA OFERTA
 - "promocional": preço unitário simples.
-- "combo": a oferta chamada "10zão". O texto traz uma QUANTIDADE entre a descrição e o preço, e quantidade multiplicada pelo preço fecha em R$ 10,00.`;
+- "combo": a oferta chamada "10zão", N unidades por R$ 10,00. O texto traz uma QUANTIDADE (um número inteiro, sem unidade) entre a descrição e o preço.
+- No combo, o preço pode vir de dois jeitos: o total da oferta, "R$ 10,00", ou o valor de cada unidade, que multiplicado pela quantidade fecha em R$ 10,00. Nos dois casos a oferta é "combo".
+- Não confunda a quantidade com a gramatura: a gramatura tem unidade (G, KG, ML, L ou um formato como 75X1); a quantidade é só o número.`;
 
 const PRODUCT_RULES = `CAMPO produto
 - Sempre em CAIXA ALTA.
@@ -60,6 +62,7 @@ const MEASURE_RULES = `CAMPO medida
 const KIND_FIELD_RULES = `CAMPO preco (promocional) e comboVlr (combo)
 - Apenas o número, com vírgula decimal e duas casas: 13,99.
 - Sem "R$", sem espaços e sem ponto de milhar.
+- comboVlr é o valor de cada unidade: R$ 10,00 dividido pela quantidade, mesmo quando o texto traz o total "R$ 10,00".
 
 CAMPO comboQtd (combo)
 - Apenas o número de unidades da oferta.
@@ -106,6 +109,8 @@ MACARRÃO BARILLA 500G C/ OVOS R$ 6,99
 AZEITONA VERDE VALE FÉRTIL 490G C/ CAROÇO R$ 9,99
 BISCOITO MARILAN PACOTE 350G R$ 5,99
 MORANGO BANDEJA 250G R$ 7,99
+BISCOITO WAFER BAUDUCCO	140G	4	 R$ 10,00
+GELATINA ROYAL (MORANGO OU UVA)	25G	10	 R$ 10,00
 
 Saída:
 {"linhas":[
@@ -125,7 +130,9 @@ Saída:
 {"tipo":"promocional","produto":"MACARRÃO 500G C/ OVOS BARILLA","medida":"UN","preco":"6,99","limite":""},
 {"tipo":"promocional","produto":"AZEITONA VERDE 490G C/ CAROÇO VALE FÉRTIL","medida":"UN","preco":"9,99","limite":""},
 {"tipo":"promocional","produto":"BISCOITO 350G PCT. MARILAN","medida":"UN","preco":"5,99","limite":""},
-{"tipo":"promocional","produto":"MORANGO 250G BDJ.","medida":"UN","preco":"7,99","limite":""}
+{"tipo":"promocional","produto":"MORANGO 250G BDJ.","medida":"UN","preco":"7,99","limite":""},
+{"tipo":"combo","produto":"BISCOITO WAFER 140G BAUDUCCO","medida":"UN","comboVlr":"2,50","comboQtd":"4"},
+{"tipo":"combo","produto":"GELATINA 25G ROYAL","medida":"UN","comboVlr":"1,00","comboQtd":"10"}
 ]}`;
 
 export const SYSTEM_INSTRUCTION = [
