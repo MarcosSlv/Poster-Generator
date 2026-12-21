@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { assistantService } from "../../services/assistantService";
 import { getRequestErrorMessage } from "../../services/requestError";
 import useTemplates from "../../hooks/useTemplates";
-import useSessionState, { SESSION_PREFIX, clearSession } from "../../hooks/useSessionState";
+import useSessionState, { SESSION_PREFIX } from "../../hooks/useSessionState";
 
 import Button from "../ui/Button";
 import ErrorText from "../ui/ErrorText";
@@ -35,9 +35,9 @@ const templatePlaceholder = (template) =>
     ].join(" "))
     .join("\n");
 
-// Texto, modelo e resultado ficam na sessão: recarregar não perde a formatação (que é paga).
+// Texto, modelo, chamada e rodapé ficam na sessão. O resultado (blocos e cartazes)
+// não: recarregar a página recomeça sem os cartazes da formatação anterior.
 const ASSISTANT_KEY = `${SESSION_PREFIX}assistente:`;
-const BLOCK_KEY = `${ASSISTANT_KEY}bloco:`;
 
 const sharedDefaults = (template) =>
   Object.fromEntries((template?.fields ?? [])
@@ -46,7 +46,7 @@ const sharedDefaults = (template) =>
 
 function SheetAssistant() {
   const [texto, setTexto] = useSessionState(`${ASSISTANT_KEY}texto`, "");
-  const [resultado, setResultado] = useSessionState(`${ASSISTANT_KEY}resultado`, null);
+  const [resultado, setResultado] = useState(null);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [modelo, setModelo] = useSessionState(`${ASSISTANT_KEY}modelo`, "auto");
@@ -54,8 +54,8 @@ function SheetAssistant() {
   // e os blocos já formatados continuam com os seus.
   const [fixosPorModelo, setFixosPorModelo] = useSessionState(`${ASSISTANT_KEY}fixos`, {});
   // Cada formatação nova recomeça os blocos (tabelas e PDFs da rodada anterior).
-  const [rodada, setRodada] = useSessionState(`${ASSISTANT_KEY}rodada`, 0);
-  const [modeloDoResultado, setModeloDoResultado] = useSessionState(`${ASSISTANT_KEY}modeloDoResultado`, null);
+  const [rodada, setRodada] = useState(0);
+  const [modeloDoResultado, setModeloDoResultado] = useState(null);
   // Blocos com edições ou cartazes criados: formatar de novo pede confirmação.
   const [blocosComTrabalho, setBlocosComTrabalho] = useState({});
   const [confirmando, setConfirmando] = useState(false);
@@ -110,8 +110,6 @@ function SheetAssistant() {
 
       if (response.status === "Success") {
         setBlocosComTrabalho({});
-        // As edições guardadas eram dos blocos antigos.
-        clearSession(BLOCK_KEY);
         setResultado(response);
         setModeloDoResultado(modelo);
         setRodada((current) => current + 1);
@@ -275,7 +273,7 @@ function SheetAssistant() {
             const block = blockFor(tipo, templates);
 
             return block
-              ? <AssistantBlock key={`${rodada}-${tipo}`} storageKey={`${BLOCK_KEY}${rodada}-${tipo}`} block={block} linhas={linhas} fixos={fixosDe(tipo)} onWorkChange={(hasWork) => reportWork(tipo, hasWork)} />
+              ? <AssistantBlock key={`${rodada}-${tipo}`} block={block} linhas={linhas} fixos={fixosDe(tipo)} onWorkChange={(hasWork) => reportWork(tipo, hasWork)} />
               : null;
           })}
         </motion.div>

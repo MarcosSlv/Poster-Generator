@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { MdCheck, MdContentCopy, MdDeleteOutline, MdDownload, MdEdit, MdExpandLess, MdWarningAmber } from "react-icons/md";
 
-import useSessionState from "../../../hooks/useSessionState";
 import usePosterGeneration from "../../../hooks/usePosterGeneration";
 import { rowsToTsv } from "../../../services/sheetParser";
 import { downloadSheet } from "../../../services/sheetWriter";
@@ -109,14 +108,13 @@ const initialRows = (fields, linhas) =>
 // Um bloco do resultado do assistente: o resumo das linhas de um modelo e a
 // criação dos cartazes direto daqui. A lista editável fica recolhida em "Revisar"
 // (aberta de início só quando alguma linha precisa de correção).
-// storageKey: onde as edições do bloco ficam guardadas na sessão (voltam ao recarregar).
-function AssistantBlock({ block, linhas, fixos = {}, onWorkChange, storageKey }) {
+function AssistantBlock({ block, linhas, fixos = {}, onWorkChange }) {
   const uid = useId();
-  const [rows, setRows] = useSessionState(`${storageKey}:linhas`, () => initialRows(block.fields, linhas));
-  const [size, setSize] = useSessionState(`${storageKey}:tamanho`, "cartaz-grande");
+  const [rows, setRows] = useState(() => initialRows(block.fields, linhas));
+  const [size, setSize] = useState("cartaz-grande");
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState("");
-  const [edited, setEdited] = useSessionState(`${storageKey}:editado`, false);
+  const [edited, setEdited] = useState(false);
   const copyTimer = useRef(null);
   const { downloadUrl, successMessage, submitError, isSubmiting, generate, clearResult } = usePosterGeneration();
 
@@ -360,8 +358,7 @@ AssistantBlock.propTypes = {
   }).isRequired,
   linhas: PropTypes.arrayOf(PropTypes.object).isRequired,
   fixos: PropTypes.object,
-  onWorkChange: PropTypes.func,
-  storageKey: PropTypes.string.isRequired
+  onWorkChange: PropTypes.func
 };
 
 export default AssistantBlock;
