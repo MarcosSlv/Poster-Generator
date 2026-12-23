@@ -5,6 +5,13 @@ import { AnimatePresence } from "framer-motion";
 import Button from "../../ui/Button";
 import ModalOverlay from "../../ui/ModalOverlay";
 
+// Uma célula por coluna: as do fim podem faltar na linha (ex.: sem limite).
+const cells = (line, columns) => {
+  const values = line.split("\t");
+
+  return columns.map((_, index) => values[index] ?? "");
+};
+
 function SampleLines({ sample }) {
   const lines = sample.text.split("\n");
 
@@ -20,8 +27,8 @@ function SampleLines({ sample }) {
           <tbody>
             {lines.map((line) => (
               <tr key={line} className="border-b border-border last:border-0">
-                {line.split("\t").map((cell, index) => (
-                  <td key={sample.columns[index]} className={`px-2 py-2 sm:px-3 ${index > 0 ? "whitespace-nowrap" : ""}`}>{cell}</td>
+                {cells(line, sample.columns).map((cell, index) => (
+                  <td key={sample.columns[index]} className={`px-2 py-2 sm:px-3 ${cell.startsWith("R$") ? "whitespace-nowrap" : ""}`}>{cell}</td>
                 ))}
               </tr>
             ))}
@@ -38,8 +45,19 @@ function SampleLines({ sample }) {
   );
 }
 
-// Amostra de como colar a lista do modelo escolhido. No automático, mostra as duas.
-function PasteHelp({ samples }) {
+function Sample({ sample, showTitle }) {
+  return (
+    <section className="mt-4">
+      {showTitle && <h6 className="mb-1 font-bold">{sample.title}</h6>}
+      {sample.hint && <p className="mb-2 text-sm text-muted-foreground">{sample.hint}</p>}
+      <SampleLines sample={sample} />
+    </section>
+  );
+}
+
+// Amostra de como colar a lista do modelo escolhido. No automático, mostra o padrão e
+// o 10zão, e depois os modelos com formato próprio (otherSamples).
+function PasteHelp({ samples, otherSamples = [] }) {
   const [isOpen, setIsOpen] = useState(false);
   const several = samples.length > 1;
 
@@ -66,16 +84,17 @@ function PasteHelp({ samples }) {
             footer={<Button className="px-4 py-2" onClick={() => setIsOpen(false)} text="Ok, entendi." />}
           >
             <p>
-              Uma oferta por linha, copiada da planilha ou digitada.{several && " Os dois tipos podem vir na mesma lista."}
+              Uma oferta por linha, copiada da planilha ou digitada.{several && " Padrão e 10zão podem vir na mesma lista."}
             </p>
 
-            {samples.map((sample) => (
-              <section key={sample.title} className="mt-4">
-                {several && <h6 className="mb-1 font-bold">{sample.title}</h6>}
-                {sample.hint && <p className="mb-2 text-sm text-muted-foreground">{sample.hint}</p>}
-                <SampleLines sample={sample} />
-              </section>
-            ))}
+            {samples.map((sample) => <Sample key={sample.title} sample={sample} showTitle={several} />)}
+
+            {otherSamples.length > 0 && (
+              <div className="mt-6 border-t border-border pt-4">
+                <p>Para colar neste formato, escolha antes o modelo do cartaz:</p>
+                {otherSamples.map((sample) => <Sample key={sample.title} sample={sample} showTitle />)}
+              </div>
+            )}
           </ModalOverlay>
         )}
       </AnimatePresence>
@@ -92,6 +111,11 @@ const sampleShape = PropTypes.shape({
 
 SampleLines.propTypes = { sample: sampleShape.isRequired };
 
-PasteHelp.propTypes = { samples: PropTypes.arrayOf(sampleShape).isRequired };
+Sample.propTypes = { sample: sampleShape.isRequired, showTitle: PropTypes.bool };
+
+PasteHelp.propTypes = {
+  samples: PropTypes.arrayOf(sampleShape).isRequired,
+  otherSamples: PropTypes.arrayOf(sampleShape)
+};
 
 export default PasteHelp;

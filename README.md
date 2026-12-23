@@ -184,8 +184,8 @@ tamanho de fonte, é recusado com a indicação do cartaz e do campo.
      maior para o menor, e o sistema usa o maior que couber), `maxLines`/`maxHeight`,
      `alignment` e `when` (só desenha se esse campo estiver preenchido).
    - `assistant` (opcional): instruções e um exemplo para a IA. Sem ele, o modelo não aparece
-     no seletor do assistente. A entrada do exemplo e o `pasteHint` também aparecem em "Veja a
-     amostra", que mostra como colar a lista.
+     no seletor do assistente. O `pasteSample` é a amostra de como colar a lista, mostrada em
+     "Veja a amostra" (só para listas com colunas próprias; sem ele, vale a do padrão).
 2. Registre o modelo em `backend/src/templates/index.ts`.
 3. Rode `yarn templates:export` no backend e faça commit do `templates.json` gerado no
    front, para a aba do modelo novo abrir na hora.

@@ -111,7 +111,15 @@ export default defineTemplate({
     return null;
   },
   assistant: {
-    pasteHint: "Produto, gramatura e os dois preços em cada linha: o antigo (DE) e o da oferta (POR). O limite por cliente é opcional.",
+    pasteSample: {
+      hint: "Copie as colunas da planilha e cole direto, sem o cabeçalho. O preço antigo (De) vem antes do preço da oferta (Por). O limite por cliente é opcional.",
+      columns: ["Produto", "Gramatura", "De", "Por", "Limite"],
+      text: [
+        "SABÃO EM PÓ OMO TODO CICLO CAIXA\t1,4KG\tR$ 27,99\tR$ 16,99",
+        "HIDRATANTE NIVEA\t400ML\tR$ 22,99\tR$ 15,99\tLIMITE DE 3",
+        "COXÃO MOLE\tPOR KG\tR$ 45,90\tR$ 36,90"
+      ].join("\n")
+    },
     instructions: "Cada oferta traz dois preços: o antigo (DE) e o da oferta (POR). O preço DE é sempre o maior. Se só houver um preço, coloque-o em preco e deixe precoDe vazio.",
     example: {
       input: [

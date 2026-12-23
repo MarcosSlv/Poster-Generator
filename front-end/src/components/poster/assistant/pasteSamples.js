@@ -1,13 +1,15 @@
-// Amostras de como colar a lista no assistente, uma por modelo.
-// Linhas com tabulação são as copiadas de uma planilha: aparecem como tabela na ajuda.
+// Amostras de como colar a lista no assistente, uma por formato de lista.
+// Com `columns`, as células vêm separadas por tabulação, como as copiadas de uma
+// planilha, e a ajuda mostra a tabela com o cabeçalho.
 
 const STANDARD_SAMPLE = {
   title: "Padrão",
-  hint: "Produto, gramatura e preço em cada linha. Para produto vendido por quilo, escreva POR KG. O limite por cliente é opcional.",
+  hint: "Copie as colunas da planilha e cole direto, sem o cabeçalho. Para produto vendido por quilo, escreva POR KG na gramatura. O limite por cliente é opcional.",
+  columns: ["Produto", "Gramatura", "Preço", "Limite"],
   text: [
-    "COXINHA DA ASA AURORA PREMIUM APIMENTADA 800G R$ 13,99",
-    "CUPIM BOVINO POR KG R$ 34,99",
-    "CAFÉ PILÃO ABRE E FECHA 500G R$ 20,99 LIMITE DE 5 POR CLIENTE"
+    "COXINHA DA ASA AURORA PREMIUM APIMENTADA\t800G\tR$ 13,99",
+    "CUPIM BOVINO\tPOR KG\tR$ 34,99",
+    "CAFÉ PILÃO ABRE E FECHA\t500G\tR$ 20,99\tLIMITE DE 5"
   ].join("\n")
 };
 
@@ -28,25 +30,17 @@ const BUILT_IN_SAMPLES = {
   combo: [COMBO_SAMPLE]
 };
 
-// Servidor sem a amostra do modelo: monta uma com as linhas de exemplo (produto e preços).
-const sampleFromExample = (template) =>
-  (template.example ?? [])
-    .map((row) => [
-      row.produto,
-      ...template.fields.filter((field) => field.type === "price" && row[field.name]).map((field) => `R$ ${row[field.name]}`)
-    ].join(" "))
-    .join("\n");
+// Modelo sem amostra própria (ex.: Dia C) é colado como o padrão.
+const templateSample = (template) => ({
+  ...(template.assistantSample ?? STANDARD_SAMPLE),
+  title: template.label
+});
 
-export const samplesFor = (modelo, template) => {
-  if (!template) {
-    return BUILT_IN_SAMPLES[modelo] ?? BUILT_IN_SAMPLES.auto;
-  }
+export const samplesFor = (modelo, template) =>
+  (template ? [templateSample(template)] : BUILT_IN_SAMPLES[modelo] ?? BUILT_IN_SAMPLES.auto);
 
-  return [{
-    title: template.label,
-    hint: template.assistantSample?.hint,
-    text: template.assistantSample?.text ?? sampleFromExample(template)
-  }];
-};
+// Só os modelos com formato próprio (ex.: Oferta da Live).
+export const ownSamples = (templates) =>
+  templates.filter((template) => template.assistantSample).map(templateSample);
 
 export const samplePlaceholder = (samples) => samples.map((sample) => sample.text).join("\n");

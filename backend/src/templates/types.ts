@@ -54,6 +54,10 @@ export type TemplateElement = {
   characterSpacing?: number;
 };
 
+// Amostra de como colar a lista no assistente, para a pessoa (não vai para a IA).
+// Com `columns`, cada linha de `text` traz as células separadas por tabulação.
+export type PasteSample = { text: string; hint?: string; columns?: string[] };
+
 export type PosterTemplate = {
   id: string;
   label: string;
@@ -71,8 +75,9 @@ export type PosterTemplate = {
   assistant?: {
     instructions: string;
     example?: { input: string; output: TemplateRow[] };
-    // Orientação para a pessoa, mostrada com a entrada do exemplo em "Veja a amostra".
-    pasteHint?: string;
+    // Mostrada em "Veja a amostra". Só para modelos com colunas próprias (ex.: dois
+    // preços): sem ela, vale a amostra do padrão.
+    pasteSample?: PasteSample;
   };
 };
 
@@ -80,8 +85,7 @@ export type PublicTemplate = Pick<PosterTemplate, "id" | "label" | "description"
   fields: Omit<TemplateField, "assistant">[];
   // Se o modelo pode ser escolhido no assistente de IA.
   assistant: boolean;
-  // Amostra de como colar a lista no assistente: a entrada do exemplo e a orientação.
-  assistantSample?: { text: string; hint?: string };
+  assistantSample?: PasteSample;
 };
 
 export const defineTemplate = (template: PosterTemplate): PosterTemplate => template;
@@ -92,8 +96,6 @@ export const toPublicTemplate = ({ id, label, description, fields, example, assi
   description,
   example,
   assistant: Boolean(assistant),
-  ...(assistant?.example && {
-    assistantSample: { text: assistant.example.input, hint: assistant.pasteHint }
-  }),
+  assistantSample: assistant?.pasteSample,
   fields: fields.map(({ assistant: _assistant, ...field }) => field)
 });
