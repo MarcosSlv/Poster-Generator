@@ -71,6 +71,8 @@ export type PosterTemplate = {
   assistant?: {
     instructions: string;
     example?: { input: string; output: TemplateRow[] };
+    // Orientação para a pessoa, mostrada com a entrada do exemplo em "Veja a amostra".
+    pasteHint?: string;
   };
 };
 
@@ -78,6 +80,8 @@ export type PublicTemplate = Pick<PosterTemplate, "id" | "label" | "description"
   fields: Omit<TemplateField, "assistant">[];
   // Se o modelo pode ser escolhido no assistente de IA.
   assistant: boolean;
+  // Amostra de como colar a lista no assistente: a entrada do exemplo e a orientação.
+  assistantSample?: { text: string; hint?: string };
 };
 
 export const defineTemplate = (template: PosterTemplate): PosterTemplate => template;
@@ -88,5 +92,8 @@ export const toPublicTemplate = ({ id, label, description, fields, example, assi
   description,
   example,
   assistant: Boolean(assistant),
+  ...(assistant?.example && {
+    assistantSample: { text: assistant.example.input, hint: assistant.pasteHint }
+  }),
   fields: fields.map(({ assistant: _assistant, ...field }) => field)
 });
