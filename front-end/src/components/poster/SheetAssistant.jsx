@@ -12,7 +12,7 @@ import Spinner from "../ui/Spinner";
 import AssistantBlock from "./assistant/AssistantBlock";
 import PasteHelp from "./assistant/PasteHelp";
 import { blockFor } from "./assistant/blockFields";
-import { samplePlaceholder, samplesFor } from "./assistant/pasteSamples";
+import { ownSamples, samplePlaceholder, samplesFor } from "./assistant/pasteSamples";
 import { posterCount } from "./sheetPreviewText";
 
 const FALLBACK_ERROR = "Não foi possível formatar a lista. Tente novamente.";
@@ -210,7 +210,7 @@ function SheetAssistant() {
           Cole a lista de ofertas, uma por linha
         </label>
 
-        <PasteHelp samples={samples} />
+        <PasteHelp samples={samples} otherSamples={modelo === "auto" ? ownSamples(assistantTemplates) : []} />
 
         <textarea
           id="ofertas"

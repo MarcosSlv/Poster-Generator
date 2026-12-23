@@ -34,8 +34,15 @@
     ],
     "assistant": true,
     "assistantSample": {
-      "text": "SABÃO EM PÓ OMO TODO CICLO CAIXA 1,4KG DE R$ 27,99 POR R$ 16,99\nDetergente Ypê 500ml de 3,49 por 2,19\nHIDRATANTE NIVEA 400ML 22,99 15,99 LIMITE 3 POR CLIENTE\nCoxão mole kg de 45,90 por 36,90",
-      "hint": "Produto, gramatura e os dois preços em cada linha: o antigo (DE) e o da oferta (POR). O limite por cliente é opcional."
+      "hint": "Copie as colunas da planilha e cole direto, sem o cabeçalho. O preço antigo (De) vem antes do preço da oferta (Por). O limite por cliente é opcional.",
+      "columns": [
+        "Produto",
+        "Gramatura",
+        "De",
+        "Por",
+        "Limite"
+      ],
+      "text": "SABÃO EM PÓ OMO TODO CICLO CAIXA\t1,4KG\tR$ 27,99\tR$ 16,99\nHIDRATANTE NIVEA\t400ML\tR$ 22,99\tR$ 15,99\tLIMITE DE 3\nCOXÃO MOLE\tPOR KG\tR$ 45,90\tR$ 36,90"
     },
     "fields": [
       {
@@ -127,10 +134,6 @@
       }
     ],
     "assistant": true,
-    "assistantSample": {
-      "text": "FRANGO A PASSARINHO SEARA 1KG R$ 9,99\nSalsicha hot dog Copacol kg 7,99\nLeite em pó Ninho integral lata 380g 17,69 limite 3 por cliente",
-      "hint": "Produto, gramatura e um preço só em cada linha. Para produto vendido por quilo, escreva KG. O limite por cliente é opcional."
-    },
     "fields": [
       {
         "name": "chamada",

@@ -19,7 +19,11 @@ export const templateShape = PropTypes.shape({
   label: PropTypes.string.isRequired,
   description: PropTypes.string,
   assistant: PropTypes.bool,
-  assistantSample: PropTypes.shape({ text: PropTypes.string.isRequired, hint: PropTypes.string }),
+  assistantSample: PropTypes.shape({
+    text: PropTypes.string.isRequired,
+    hint: PropTypes.string,
+    columns: PropTypes.arrayOf(PropTypes.string)
+  }),
   fields: PropTypes.arrayOf(fieldShape).isRequired,
   example: PropTypes.arrayOf(PropTypes.object)
 });
