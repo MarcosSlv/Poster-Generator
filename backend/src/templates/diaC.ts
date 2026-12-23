@@ -65,6 +65,7 @@ export default defineTemplate({
     }
   ],
   assistant: {
+    pasteHint: "Produto, gramatura e um preço só em cada linha. Para produto vendido por quilo, escreva KG. O limite por cliente é opcional.",
     instructions: "Cada oferta tem um preço só, o da oferta.",
     example: {
       input: [

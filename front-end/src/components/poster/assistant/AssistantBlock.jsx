@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { MdCheck, MdContentCopy, MdDeleteOutline, MdDownload, MdEdit, MdExpandLess, MdWarningAmber } from "react-icons/md";
+import { MdCheck, MdClose, MdContentCopy, MdDeleteOutline, MdDownload, MdEdit, MdExpandLess, MdWarningAmber } from "react-icons/md";
 
 import usePosterGeneration from "../../../hooks/usePosterGeneration";
 import { rowsToTsv } from "../../../services/sheetParser";
 import { downloadSheet } from "../../../services/sheetWriter";
 
+import Button from "../../ui/Button";
 import ErrorText from "../../ui/ErrorText";
 import LockedFields from "../../ui/LockedFields";
 import PriceHint from "../../ui/PriceHint";
@@ -108,13 +109,16 @@ const initialRows = (fields, linhas) =>
 // Um bloco do resultado do assistente: o resumo das linhas de um modelo e a
 // criação dos cartazes direto daqui. A lista editável fica recolhida em "Revisar"
 // (aberta de início só quando alguma linha precisa de correção).
-function AssistantBlock({ block, linhas, fixos = {}, onWorkChange }) {
+function AssistantBlock({ block, linhas, fixos = {}, onWorkChange, onClose }) {
   const uid = useId();
   const [rows, setRows] = useState(() => initialRows(block.fields, linhas));
   const [size, setSize] = useState("cartaz-grande");
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState("");
   const [edited, setEdited] = useState(false);
+  const [confirmingClose, setConfirmingClose] = useState(false);
+  const closeButtonRef = useRef(null);
+  const keepButtonRef = useRef(null);
   const copyTimer = useRef(null);
   const { downloadUrl, successMessage, submitError, isSubmiting, generate, clearResult } = usePosterGeneration();
 
@@ -188,15 +192,51 @@ function AssistantBlock({ block, linhas, fixos = {}, onWorkChange }) {
     }
   };
 
+  // Só pede confirmação quando há edições que ainda não viraram cartazes.
+  const askBeforeClosing = confirmingClose && !downloadUrl;
+
+  useEffect(() => {
+    if (askBeforeClosing) {
+      keepButtonRef.current?.focus();
+    }
+  }, [askBeforeClosing]);
+
+  const handleClose = () => {
+    if (edited && !downloadUrl) {
+      setConfirmingClose(true);
+      return;
+    }
+
+    onClose();
+  };
+
+  const keepBlock = () => {
+    setConfirmingClose(false);
+    closeButtonRef.current?.focus();
+  };
+
   const titleId = `${uid}-titulo`;
   const listId = `${uid}-lista`;
   const cellId = (row, field) => `${uid}-${row._key}-${field.name}`;
   return (
     <section aria-labelledby={titleId} className="rounded-lg border border-border">
       <header className="border-b border-border px-3 py-2">
-        <h3 id={titleId} className="font-semibold">
-          {block.titulo} · {posterCount(rows.length)}
-        </h3>
+        <div className="flex items-start justify-between gap-2">
+          <h3 id={titleId} className="font-semibold">
+            {block.titulo} · {posterCount(rows.length)}
+          </h3>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={handleClose}
+            disabled={isSubmiting}
+            aria-label={`Fechar ${block.titulo}`}
+            title="Fechar"
+            className="-mb-3 -mr-3 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-xl text-muted-foreground transition hover:bg-accent hover:text-accent-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <MdClose aria-hidden="true" />
+          </button>
+        </div>
         {sharedFields.length > 0 && (
           <p className="mt-0.5 text-sm text-muted-foreground">
             {sharedFields.map((field) => `${field.label}: ${sharedValues[field.name] || "sem texto"}`).join(" · ")}
@@ -209,6 +249,18 @@ function AssistantBlock({ block, linhas, fixos = {}, onWorkChange }) {
           </p>
         )}
       </header>
+
+      {askBeforeClosing && (
+        <div role="group" aria-labelledby={`${uid}-fechar`} className="border-b border-border p-3 text-center">
+          <p id={`${uid}-fechar`} className="text-sm font-semibold text-warning">
+            Fechar descarta as alterações que você fez na lista.
+          </p>
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            <Button text="Fechar mesmo assim" disabled={isSubmiting} onClick={onClose} />
+            <Button ref={keepButtonRef} variant="secondary" text="Manter" onClick={keepBlock} />
+          </div>
+        </div>
+      )}
 
       {downloadUrl ? (
         <div className="px-3 pb-4">
@@ -358,7 +410,8 @@ AssistantBlock.propTypes = {
   }).isRequired,
   linhas: PropTypes.arrayOf(PropTypes.object).isRequired,
   fixos: PropTypes.object,
-  onWorkChange: PropTypes.func
+  onWorkChange: PropTypes.func,
+  onClose: PropTypes.func.isRequired
 };
 
 export default AssistantBlock;

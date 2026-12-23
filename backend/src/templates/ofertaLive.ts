@@ -111,6 +111,7 @@ export default defineTemplate({
     return null;
   },
   assistant: {
+    pasteHint: "Produto, gramatura e os dois preços em cada linha: o antigo (DE) e o da oferta (POR). O limite por cliente é opcional.",
     instructions: "Cada oferta traz dois preços: o antigo (DE) e o da oferta (POR). O preço DE é sempre o maior. Se só houver um preço, coloque-o em preco e deixe precoDe vazio.",
     example: {
       input: [

@@ -10,7 +10,9 @@ import Button from "../ui/Button";
 import ErrorText from "../ui/ErrorText";
 import Spinner from "../ui/Spinner";
 import AssistantBlock from "./assistant/AssistantBlock";
+import PasteHelp from "./assistant/PasteHelp";
 import { blockFor } from "./assistant/blockFields";
+import { samplePlaceholder, samplesFor } from "./assistant/pasteSamples";
 import { posterCount } from "./sheetPreviewText";
 
 const FALLBACK_ERROR = "Não foi possível formatar a lista. Tente novamente.";
@@ -18,22 +20,11 @@ const NOT_DEPLOYED_ERROR = "O assistente ainda não existe no servidor que este 
 
 const SELECT_CLASS = "w-full rounded-lg border border-field bg-input px-4 py-2 text-foreground outline-none transition hover:border-foreground focus:border-ring focus:ring-1 focus:ring-ring";
 
-const DEFAULT_PLACEHOLDER = "COXINHA DA ASA AURORA PREMIUM APIMENTADA 800G R$ 13,99\nCUPIM BOVINO POR KG R$ 34,99\nPÃO DE FORMA GUARANY TRAD. 450G 2 R$ 5,00";
-
 const BUILT_IN_MODES = [
   { value: "auto", label: "Automático (padrão e 10zão)", hint: "O assistente identifica sozinho o que é promoção normal e o que é 10zão." },
   { value: "promocional", label: "Padrão", hint: "Todas as ofertas viram cartaz padrão." },
   { value: "combo", label: "10zão", hint: "Todas as ofertas viram cartaz 10zão." }
 ];
-
-// Exemplo de entrada a partir das linhas de exemplo do modelo: produto e preços.
-const templatePlaceholder = (template) =>
-  (template.example ?? [])
-    .map((row) => [
-      row.produto,
-      ...template.fields.filter((field) => field.type === "price" && row[field.name]).map((field) => `R$ ${row[field.name]}`)
-    ].join(" "))
-    .join("\n");
 
 // Texto, modelo, chamada e rodapé ficam na sessão. O resultado (blocos e cartazes)
 // não: recarregar a página recomeça sem os cartazes da formatação anterior.
@@ -76,6 +67,7 @@ function SheetAssistant() {
   const assistantTemplates = templates.filter((template) => template.assistant);
   const template = assistantTemplates.find((item) => item.id === modelo);
   const sharedFields = template ? template.fields.filter((field) => field.shared) : [];
+  const samples = samplesFor(modelo, template);
   const builtInMode = BUILT_IN_MODES.find((mode) => mode.value === modelo);
 
   const fixosDe = (id) => fixosPorModelo[id] ?? sharedDefaults(assistantTemplates.find((item) => item.id === id));
@@ -91,6 +83,16 @@ function SheetAssistant() {
 
   const reportWork = (tipo, hasWork) => {
     setBlocosComTrabalho((current) => (current[tipo] === hasWork ? current : { ...current, [tipo]: hasWork }));
+  };
+
+  // Fecha um bloco do resultado; ao fechar o último, a tela volta a ser só o formulário.
+  const closeBlock = (tipo) => {
+    const restantes = blocos.filter((bloco) => bloco.tipo !== tipo);
+
+    setResultado(restantes.length > 0 ? { ...resultado, blocos: restantes } : null);
+    reportWork(tipo, false);
+    setConfirmando(false);
+    formatButtonRef.current?.focus();
   };
 
   // Trocar o modelo só vale para a próxima formatação: os blocos abaixo continuam.
@@ -208,12 +210,14 @@ function SheetAssistant() {
           Cole a lista de ofertas, uma por linha
         </label>
 
+        <PasteHelp samples={samples} />
+
         <textarea
           id="ofertas"
           rows={8}
           value={texto}
           onChange={(event) => setTexto(event.target.value)}
-          placeholder={template ? templatePlaceholder(template) : DEFAULT_PLACEHOLDER}
+          placeholder={samplePlaceholder(samples)}
           className="w-full resize-y rounded-lg border border-field bg-input px-4 py-3 font-mono text-base text-foreground sm:text-sm outline-none transition placeholder:text-muted-foreground hover:border-foreground focus:border-ring focus:ring-1 focus:ring-ring"
         />
 
@@ -273,7 +277,7 @@ function SheetAssistant() {
             const block = blockFor(tipo, templates);
 
             return block
-              ? <AssistantBlock key={`${rodada}-${tipo}`} block={block} linhas={linhas} fixos={fixosDe(tipo)} onWorkChange={(hasWork) => reportWork(tipo, hasWork)} />
+              ? <AssistantBlock key={`${rodada}-${tipo}`} block={block} linhas={linhas} fixos={fixosDe(tipo)} onWorkChange={(hasWork) => reportWork(tipo, hasWork)} onClose={() => closeBlock(tipo)} />
               : null;
           })}
         </motion.div>
